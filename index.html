@@ -80,10 +80,8 @@ h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
 .empty{text-align:center;padding:40px;color:var(--muted);}
 .loading{text-align:center;padding:20px;color:var(--muted);}
 
-.rank-indicator{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;color:#000;background:var(--yellow);z-index:1;}
-.rank-indicator.top3{background:var(--yellow);}
-.rank-indicator.top5{background:var(--orange);}
-.rank-indicator.top10{background:var(--blue);color:#fff;}
+/* Ranking number removed from absolute overlay - now shown as badge inside card header */
+.rank-badge{font-size:0.7rem;font-weight:700;color:var(--yellow);background:rgba(210,153,34,0.15);padding:2px 6px;border-radius:4px;}
 
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);padding:12px 20px;border-radius:8px;font-size:0.8rem;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;}
 .toast.show{display:block;animation:slideUp .3s;}
@@ -381,12 +379,14 @@ function renderCard(symbol, data, rank) {
 
   return `
     <div class="coin-card ${isMemecoin?'memecoin':'altcoin'}" data-symbol="${symbol}">
-      ${rank <= 10 ? `<div class="rank-indicator ${rank<=3?'top3':rank<=5?'top5':'top10'}">#${rank}</div>` : ''}
       <div class="card-header">
-        <div class="symbol">${symbol.replace('USDT','')} <small>USDT</small></div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="rank-badge">${rank > 0 ? '#'+rank : ''}</div>
+          <div class="symbol" onclick="openChart('${symbol}')" style="cursor:pointer;">${symbol.replace('USDT','')} <small>USDT</small></div>
+        </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <span class="badge badge-${assessment.direction.toLowerCase()}">${assessment.direction}</span>
-          <span class="badge badge-rank" style="cursor:pointer;" onclick="toggleWatchlist('${symbol}', this)" title="${isWatched?'Entfernen':'Zur Watchlist'}">${isWatched?'★':'☆'}</span>
+          <span class="badge" style="cursor:pointer;" onclick="toggleWatchlist('${symbol}', this)" title="${isWatched?'Entfernen':'Zur Watchlist'}">${isWatched?'★':'☆'}</span>
         </div>
       </div>
 
