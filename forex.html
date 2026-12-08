@@ -734,11 +734,8 @@ tabs.forEach(tab=>{
   });
 });
 
-(async () => {
-  await requestNotificationPermission();
-  refreshAll();
-  startAutoRefresh();
-})();
+refreshAll();
+startAutoRefresh();
 </script>
 </body>
 </html>
