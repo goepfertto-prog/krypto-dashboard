@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Super Trader Engine - Pro Dashboard</title>
+<style>
+:root {
+  --bg:#0d1117; --panel:#161b22; --panel2:#21262d; --border:#30363d;
+  --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --red:#f85149;
+  --blue:#58a6ff; --yellow:#d29922; --purple:#a371f7; --orange:#f0883e;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+body{background:var(--bg);color:var(--text);padding:12px 8px 80px;line-height:1.4;}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding-bottom:12px;z-index:10;border-bottom:1px solid var(--border);}
+h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
+.status-badge{display:flex;align-items:center;gap:6px;font-size:0.75rem;padding:4px 10px;border-radius:20px;background:rgba(63,185,80,.15);color:var(--green);}
+.status-badge .dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.last-update{font-size:0.7rem;color:var(--muted);}
+
+.controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.btn{flex:1;min-width:120px;padding:10px 12px;border:none;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+.btn-danger{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.btn:active{transform:scale(0.98);}
+
+.tabs{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+.tab{padding:8px 16px;border-radius:6px;font-size:0.75rem;font-weight:600;background:var(--panel2);color:var(--muted);white-space:nowrap;cursor:pointer;border:1px solid var(--border);transition:.2s;}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+@media(max-width:600px){.card-grid{grid-template-columns:1fr;}}
+
+.coin-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.coin-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+.coin-card.memecoin::before{content:"🐕";position:absolute;top:10px;right:10px;font-size:0.7rem;opacity:.6;}
+.coin-card.altcoin::before{content:"🔷";position:absolute;top:10px;right:10px;font-size:0.7rem;opacity:.6;}
+
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.symbol{font-size:1.1rem;font-weight:700;letter-spacing:-0.3px;}
+.symbol small{font-weight:400;color:var(--muted);font-size:0.7rem;margin-left:6px;}
+.badge{font-size:0.65rem;padding:2px 8px;border-radius:20px;font-weight:700;}
+.badge-long{background:rgba(63,185,80,.2);color:var(--green);}
+.badge-short{background:rgba(248,81,73,.2);color:var(--red);}
+.badge-rank{background:var(--yellow);color:#000;}
+
+.price-section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.price-item{background:var(--panel2);border-radius:8px;padding:8px;}
+.price-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.price-value{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;}
+.price-value.green{color:var(--green);}
+.price-value.red{color:var(--red);}
+
+.chart-container{height:60px;margin-bottom:10px;position:relative;}
+.sparkline{width:100%;height:100%;}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+.metric{background:var(--panel2);border-radius:8px;padding:8px;text-align:center;}
+.metric-label{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.metric-value{font-size:0.85rem;font-weight:600;font-variant-numeric:tabular-nums;}
+.metric-value.good{color:var(--green);}
+.metric-value.bad{color:var(--red);}
+.metric-value.neutral{color:var(--blue);}
+
+.assessment{background:linear-gradient(135deg,rgba(88,166,255,.1),rgba(163,113,247,.1));border:1px solid rgba(88,166,255,.2);border-radius:8px;padding:10px;margin-bottom:10px;font-size:0.75rem;line-height:1.5;}
+.assessment-title{font-weight:700;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.assessment-text{color:var(--text);}
+
+.patterns{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+.pattern-tag{font-size:0.6rem;padding:2px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);}
+
+.footer-actions{display:flex;gap:8px;}
+.footer-actions .btn{flex:1;padding:8px;font-size:0.7rem;}
+
+.empty{text-align:center;padding:40px;color:var(--muted);}
+.loading{text-align:center;padding:20px;color:var(--muted);}
+
+.rank-indicator{position:absolute;top:8px;left:8px;width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:0.7rem;font-weight:700;color:#000;background:var(--yellow);z-index:1;}
+.rank-indicator.top3{background:var(--yellow);}
+.rank-indicator.top5{background:var(--orange);}
+.rank-indicator.top10{background:var(--blue);color:#fff;}
+
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);padding:12px 20px;border-radius:8px;font-size:0.8rem;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;}
+.toast.show{display:block;animation:slideUp .3s;}
+@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🚀 Super Trader Engine</h1>
+  <div class="status-badge"><span class="dot"></span><span id="statusText">Verbinde...</span></div>
+</div>
+<div class="last-update" id="lastUpdate">Letzte Aktualisierung: —</div>
+
+<div class="controls">
+  <button class="btn btn-primary" onclick="refreshAll()">🔄 Aktualisieren</button>
+  <button class="btn btn-secondary" onclick="exportCSV()">📥 CSV Export</button>
+  <button class="btn btn-danger" onclick="toggleAutoRefresh()">⏸ Auto: AN</button>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="ranking">🏆 Ranking</div>
+  <div class="tab" data-tab="altcoins">🔷 Altcoins</div>
+  <div class="tab" data-tab="memecoins">🐕 Memecoins</div>
+  <div class="tab" data-tab="watchlist">⭐ Watchlist</div>
+</div>
+
+<div id="view-ranking" class="view active">
+  <div id="rankingGrid" class="card-grid"></div>
+</div>
+<div id="view-altcoins" class="view" style="display:none;">
+  <div id="altcoinGrid" class="card-grid"></div>
+</div>
+<div id="view-memecoins" class="view" style="display:none;">
+  <div id="memeGrid" class="card-grid"></div>
+</div>
+<div id="view-watchlist" class="view" style="display:none;">
+  <div id="watchGrid" class="card-grid"></div>
+  <div class="empty" id="watchEmpty">Keine Coins in der Watchlist. Tippe auf den Stern bei einem Coin.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== CONFIG =====
+const BINANCE_BASE = 'https://api.binance.com';
+const REFRESH_INTERVAL = 30000;
+const COINS = {
+  altcoins: [
+    'BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','AVAXUSDT',
+    'DOTUSDT','LINKUSDT','MATICUSDT','UNIUSDT','LTCUSDT','ATOMUSDT','ETCUSDT','XLMUSDT',
+    'BCHUSDT','FILUSDT','TRXUSDT','APTUSDT','ARBUSDT','OPUSDT','INJUSDT','TIAUSDT',
+    'RENDERUSDT','FETUSDT','NEARUSDT','ICPUSDT','STORJUSDT','SUIUSDT','SEIUSDT','ORDIUSDT',
+    'JUPUSDT','PYTHUSDT','WLDUSDT','ONDOUSDT','JTOUSDT','DYDXUSDT','GMXUSDT','GRTUSDT'
+  ],
+  memecoins: [
+    'PEPEUSDT','SHIBUSDT','FLOKIUSDT','BONKUSDT','WIFUSDT','BOMEUSDT',
+    'TURBOUSDT','MEMEUSDT','POPCATUSDT','MOGUSDT','PNUTUSDT','ACTUSDT'
+  ]
+};
+const ALL_SYMBOLS = [...COINS.altcoins, ...COINS.memecoins];
+
+// ===== STATE =====
+let coinData = {};
+let watchlist = JSON.parse(localStorage.getItem('st_watchlist') || '[]');
+let autoRefresh = true;
+let refreshTimer = null;
+let chartCache = {};
+
+// ===== DOM ELEMENTS =====
+const statusText = document.getElementById('statusText');
+const lastUpdateEl = document.getElementById('lastUpdate');
+const tabs = document.querySelectorAll('.tab');
+const views = document.querySelectorAll('.view');
+const toast = document.getElementById('toast');
+
+// ===== UTIL =====
+function fmtPrice(p) {
+  if (p >= 1000) return '$' + p.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  if (p >= 1) return '$' + p.toFixed(4);
+  if (p >= 0.01) return '$' + p.toFixed(6);
+  if (p >= 0.0001) return '$' + p.toFixed(8);
+  return '$' + p.toFixed(10);
+}
+function fmtPct(p) { return (p>=0?'+':'') + p.toFixed(2) + '%'; }
+function fmtCompact(n) {
+  if (n >= 1e9) return (n/1e9).toFixed(1)+'B';
+  if (n >= 1e6) return (n/1e6).toFixed(1)+'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1)+'K';
+  return n.toFixed(0);
+}
+function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2000); }
+function saveWatchlist() { localStorage.setItem('st_watchlist', JSON.stringify(watchlist)); }
+
+// ===== BINANCE API =====
+async function fetchTicker24h(symbol) {
+  try {
+    const res = await fetch(`${BINANCE_BASE}/api/v3/ticker/24hr?symbol=${symbol}`);
+    return await res.json();
+  } catch { return null; }
+}
+async function fetchKlines(symbol, interval='1h', limit=100) {
+  try {
+    const res = await fetch(`${BINANCE_BASE}/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+    return await res.json();
+  } catch { return []; }
+}
+
+// ===== TECHNICAL ANALYSIS =====
+function calculateIndicators(klines) {
+  if (!klines.length) return {};
+  const closes = klines.map(k => parseFloat(k[4]));
+  const highs = klines.map(k => parseFloat(k[2]));
+  const lows = klines.map(k => parseFloat(k[3]));
+  const volumes = klines.map(k => parseFloat(k[5]));
+  const current = closes[closes.length-1];
+
+  // SMA
+  const sma20 = closes.slice(-20).reduce((a,b)=>a+b,0)/Math.min(20,closes.length);
+  const sma50 = closes.slice(-50).reduce((a,b)=>a+b,0)/Math.min(50,closes.length);
+
+  // RSI
+  let gains=0, losses=0;
+  for(let i=1;i<Math.min(15,closes.length);i++){
+    const diff = closes[closes.length-1-i] - closes[closes.length-2-i];
+    if(diff>0) gains+=diff; else losses-=diff;
+  }
+  const rs = losses===0 ? 100 : gains/losses;
+  const rsi = 100 - 100/(1+rs);
+
+  // MACD
+  const ema12 = calculateEMA(closes, 12);
+  const ema26 = calculateEMA(closes, 26);
+  const macd = ema12 - ema26;
+  const signal = calculateEMA([macd], 9);
+
+  // Bollinger
+  const std = Math.sqrt(closes.slice(-20).reduce((a,b)=>a+Math.pow(b-sma20,2),0)/20);
+  const bbUpper = sma20 + 2*std;
+  const bbLower = sma20 - 2*std;
+  const bbPos = (current - bbLower) / (bbUpper - bbLower);
+
+  // ATR
+  let trSum=0;
+  for(let i=1;i<Math.min(15,highs.length);i++){
+    const tr = Math.max(highs[highs.length-1-i]-lows[lows.length-1-i],
+                        Math.abs(highs[highs.length-1-i]-closes[closes.length-2-i]),
+                        Math.abs(lows[lows.length-1-i]-closes[closes.length-2-i]));
+    trSum+=tr;
+  }
+  const atr = trSum / Math.min(14, highs.length-1);
+
+  // Volume trend
+  const volAvg = volumes.slice(-20).reduce((a,b)=>a+b,0)/20;
+  const volCurrent = volumes[volumes.length-1];
+  const volRatio = volCurrent / volAvg;
+
+  // Price change %
+  const change24h = ((current - closes[0]) / closes[0]) * 100;
+  const change1h = ((current - closes[closes.length-2]) / closes[closes.length-2]) * 100;
+
+  return { current, sma20, sma50, rsi, macd, signal, bbUpper, bbLower, bbPos, atr, volRatio, change24h, change1h, closes, highs, lows, volumes };
+}
+
+function calculateEMA(arr, period) {
+  if (!arr.length) return 0;
+  const k = 2/(period+1);
+  let ema = arr[0];
+  for(let i=1;i<arr.length;i++) ema = arr[i]*k + ema*(1-k);
+  return ema;
+}
+
+// ===== AI ASSESSMENT ENGINE =====
+function generateAssessment(symbol, ind, ticker24h, isMemecoin) {
+  const { current, sma20, sma50, rsi, macd, signal, bbPos, atr, volRatio, change24h, change1h } = ind;
+  if (!current) return { text: 'Daten werden geladen...', score: 0, direction: 'NEUTRAL', confidence: 0 };
+
+  let score = 50; // Base
+  const reasons = [];
+  let direction = 'NEUTRAL';
+
+  // Trend
+  if (current > sma20 && sma20 > sma50) { score += 15; reasons.push('Starker Aufwärtstrend (Price > SMA20 > SMA50)'); direction = 'LONG'; }
+  else if (current > sma20) { score += 8; reasons.push('Kurzfristig bullisch über SMA20'); direction = 'LONG'; }
+  else if (current < sma20 && sma20 < sma50) { score -= 15; reasons.push('Starker Abwärtstrend'); direction = 'SHORT'; }
+  else if (current < sma20) { score -= 8; reasons.push('Unter SMA20 - Vorsicht'); }
+
+  // RSI
+  if (rsi < 30) { score += 12; reasons.push('RSI überverkauft ('+rsi.toFixed(0)+') - Rebound-Chance'); }
+  else if (rsi > 70) { score -= 10; reasons.push('RSI überkauft ('+rsi.toFixed(0)+') - Korrekturrisiko'); }
+  else if (rsi > 50 && rsi < 65) { score += 5; reasons.push('RSI im bullischen Bereich'); }
+
+  // MACD
+  if (macd > signal && macd > 0) { score += 8; reasons.push('MACD bullisch & positiv'); }
+  else if (macd > signal) { score += 4; reasons.push('MACD Crossover nach oben'); }
+  else if (macd < signal && macd < 0) { score -= 8; reasons.push('MACD bärisch & negativ'); }
+
+  // Bollinger
+  if (bbPos < 0.1) { score += 10; reasons.push('Am unteren Bollinger-Band - Overshoot'); }
+  else if (bbPos > 0.9) { score -= 8; reasons.push('Am oberen Bollinger-Band - Overbought'); }
+
+  // Volume
+  if (volRatio > 2) { score += 10; reasons.push('Extremes Volumen ('+volRatio.toFixed(1)+'x Avg) - Starke Überzeugung'); }
+  else if (volRatio > 1.5) { score += 5; reasons.push('Erhöhtes Volumen'); }
+  else if (volRatio < 0.5) { score -= 5; reasons.push('Sehr geringes Volumen'); }
+
+  // Momentum
+  if (change1h > 1 && change24h > 3) { score += 8; reasons.push('Starkes Momentum 1h/24h'); }
+  else if (change1h < -1 && change24h < -3) { score -= 8; reasons.push('Negatives Momentum'); }
+
+  // Memecoin specific
+  if (isMemecoin) {
+    if (volRatio > 3 && change24h > 10) { score += 10; reasons.push('Meme-Hype-Zyklus erkannt'); }
+    if (rsi > 80) { score -= 15; reasons.push('Extrem überkauft - typisch für Meme-Tops'); }
+  }
+
+  // Clamp
+  score = Math.max(0, Math.min(100, score));
+
+  let assessmentText = '';
+  let confidence = 'Niedrig';
+  if (score >= 75) { assessmentText = '🟢 <strong>KAUFENSWERT</strong> – Hohes Conviction Setup. Technische Struktur intakt, Volumen bestätigt.'; confidence = 'Sehr Hoch'; }
+  else if (score >= 60) { assessmentText = '🟡 <strong>BEOBACHTEN</strong> – Gutes Setup, aber auf Bestätigung (Volumen/Breakout) warten.'; confidence = 'Mittel'; }
+  else if (score >= 45) { assessmentText = '⚪ <strong>NEUTRAL</strong> – Keine klare Richtung. Range-Bound oder unentschlossen.'; confidence = 'Niedrig'; }
+  else if (score >= 30) { assessmentText = '🟠 <strong>VORSICHT</strong> – Schwäche-Signale. Stopps eng setzen oder fernbleiben.'; confidence = 'Mittel (Short-Bias)'; }
+  else { assessmentText = '🔴 <strong>VERMEIDEN</strong> – Starker Abverkauf / Bärenmarkt-Struktur. Short-only für Profis.'; confidence = 'Hoch (Short)'; }
+
+  if (isMemecoin) {
+    assessmentText += '<br><small>⚠ <em>Memecoin: Extreme Volatilität, kleine Positionsgröße, striktes Risikomanagement!</em></small>';
+  }
+
+  return { text: assessmentText, score, direction, confidence };
+}
+
+// ===== SPARKLINE CHART =====
+function drawSparkline(canvas, closes, color) {
+  const ctx = canvas.getContext('2d');
+  const w = canvas.width = canvas.offsetWidth * 2;
+  const h = canvas.height = canvas.offsetHeight * 2;
+  ctx.scale(2,2);
+  const cssW = canvas.offsetWidth, cssH = canvas.offsetHeight;
+
+  if (!closes.length) return;
+  const min = Math.min(...closes), max = Math.max(...closes);
+  const range = max - min || 1;
+
+  // Gradient area
+  const grad = ctx.createLinearGradient(0, 0, 0, cssH);
+  grad.addColorStop(0, color + '40');
+  grad.addColorStop(1, color + '00');
+
+  ctx.beginPath();
+  ctx.moveTo(0, cssH);
+  closes.forEach((c, i) => {
+    const x = (i / (closes.length-1)) * cssW;
+    const y = cssH - ((c - min) / range) * cssH;
+    ctx.lineTo(x, y);
+  });
+  ctx.lineTo(cssW, cssH);
+  ctx.closePath();
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Line
+  ctx.beginPath();
+  closes.forEach((c, i) => {
+    const x = (i / (closes.length-1)) * cssW;
+    const y = cssH - ((c - min) / range) * cssH;
+    if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 1.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.stroke();
+}
+
+// ===== RENDER =====
+function renderCard(symbol, data, rank) {
+  const { ticker, ind, assessment, isMemecoin } = data;
+  if (!ticker || !ind.current) return `<div class="coin-card ${isMemecoin?'memecoin':'altcoin'} loading">${symbol} lädt...</div>`;
+
+  const priceColor = ind.change24h >= 0 ? 'green' : 'red';
+  const volColor = ind.volRatio > 1.5 ? 'good' : (ind.volRatio < 0.7 ? 'bad' : 'neutral');
+  const rsiColor = ind.rsi < 35 ? 'good' : (ind.rsi > 65 ? 'bad' : 'neutral');
+  const isWatched = watchlist.includes(symbol);
+
+  const patterns = [];
+  if (ind.current > ind.sma20 && ind.sma20 > ind.sma50) patterns.push('Uptrend');
+  if (ind.rsi < 35) patterns.push('Oversold');
+  if (ind.rsi > 65) patterns.push('Overbought');
+  if (ind.macd > ind.signal) patterns.push('MACD+');
+  if (ind.bbPos < 0.15) patterns.push('BB Lower');
+  if (ind.volRatio > 2) patterns.push('High Vol');
+  if (ind.change1h > 2) patterns.push('Momentum+');
+
+  return `
+    <div class="coin-card ${isMemecoin?'memecoin':'altcoin'}" data-symbol="${symbol}">
+      ${rank <= 10 ? `<div class="rank-indicator ${rank<=3?'top3':rank<=5?'top5':'top10'}">#${rank}</div>` : ''}
+      <div class="card-header">
+        <div class="symbol">${symbol.replace('USDT','')} <small>USDT</small></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge badge-${assessment.direction.toLowerCase()}">${assessment.direction}</span>
+          <span class="badge badge-rank" style="cursor:pointer;" onclick="toggleWatchlist('${symbol}', this)" title="${isWatched?'Entfernen':'Zur Watchlist'}">${isWatched?'★':'☆'}</span>
+        </div>
+      </div>
+
+      <div class="price-section">
+        <div class="price-item">
+          <div class="price-label">Aktuell</div>
+          <div class="price-value">${fmtPrice(ind.current)}</div>
+        </div>
+        <div class="price-item">
+          <div class="price-label">24h</div>
+          <div class="price-value ${priceColor}">${fmtPct(ind.change24h)}</div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas class="sparkline" data-symbol="${symbol}" data-closes='${JSON.stringify(ind.closes.slice(-50))}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}"></canvas>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">RSI</div>
+          <div class="metric-value ${rsiColor}">${ind.rsi.toFixed(0)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Volumen</div>
+          <div class="metric-value ${volColor}">${ind.volRatio.toFixed(1)}x</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">ATR %</div>
+          <div class="metric-value neutral">${((ind.atr/ind.current)*100).toFixed(2)}%</div>
+        </div>
+      </div>
+
+      <div class="assessment">
+        <div class="assessment-title">🤖 KI-Einschätzung (Score: ${assessment.score}/100 | ${assessment.confidence})</div>
+        <div class="assessment-text">${assessment.text}</div>
+      </div>
+
+      <div class="patterns">
+        ${patterns.map(p=>`<span class="pattern-tag">${p}</span>`).join('')}
+      </div>
+
+      <div class="footer-actions">
+        <button class="btn btn-primary" onclick="openChart('${symbol}')">📈 Chart</button>
+        <button class="btn btn-secondary" onclick="copySymbol('${symbol}')">📋 Symbol</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  const ranked = Object.entries(coinData)
+    .filter(([_,d])=>d.assessment)
+    .sort((a,b)=>b[1].assessment.score - a[1].assessment.score);
+
+  // Ranking view (Top 20)
+  const rankingGrid = document.getElementById('rankingGrid');
+  rankingGrid.innerHTML = ranked.slice(0,20).map(([sym,d],i)=>renderCard(sym,d,i+1)).join('');
+
+  // Altcoins
+  document.getElementById('altcoinGrid').innerHTML = COINS.altcoins
+    .filter(s=>coinData[s])
+    .sort((a,b)=>coinData[b].assessment.score - coinData[a].assessment.score)
+    .map((s,i)=>renderCard(s,coinData[s],i+1)).join('');
+
+  // Memecoins
+  document.getElementById('memeGrid').innerHTML = COINS.memecoins
+    .filter(s=>coinData[s])
+    .sort((a,b)=>coinData[b].assessment.score - coinData[a].assessment.score)
+    .map((s,i)=>renderCard(s,coinData[s],i+1)).join('');
+
+  // Watchlist
+  const watchGrid = document.getElementById('watchGrid');
+  const watchEmpty = document.getElementById('watchEmpty');
+  const watchSymbols = watchlist.filter(s=>coinData[s]);
+  if (watchSymbols.length) {
+    watchGrid.innerHTML = watchSymbols.map(s=>renderCard(s,coinData[s],0)).join('');
+    watchEmpty.style.display = 'none';
+  } else {
+    watchGrid.innerHTML = '';
+    watchEmpty.style.display = 'block';
+  }
+
+  // Draw sparklines
+  document.querySelectorAll('.sparkline').forEach(c=>{
+    const symbol = c.dataset.symbol;
+    const closes = JSON.parse(c.dataset.closes);
+    const color = c.dataset.color;
+    drawSparkline(c, closes, color);
+  });
+}
+
+// ===== DATA FETCH =====
+async function fetchCoinData(symbol) {
+  const [ticker, klines1h, klines15m] = await Promise.all([
+    fetchTicker24h(symbol),
+    fetchKlines(symbol, '1h', 100),
+    fetchKlines(symbol, '15m', 96)
+  ]);
+
+  if (!ticker) return null;
+
+  const ind1h = calculateIndicators(klines1h);
+  const ind15m = calculateIndicators(klines15m);
+  const isMemecoin = COINS.memecoins.includes(symbol);
+  const assessment = generateAssessment(symbol, ind1h, ticker, isMemecoin);
+
+  return { symbol, ticker, ind: ind1h, ind15m, assessment, isMemecoin };
+}
+
+async function refreshAll() {
+  statusText.textContent = 'Lade Daten...';
+  document.querySelector('.btn-primary').disabled = true;
+
+  const promises = ALL_SYMBOLS.map(s=>fetchCoinData(s).then(d=>{ if(d) coinData[s]=d; }));
+  await Promise.all(promises);
+
+  renderAll();
+
+  const now = new Date();
+  lastUpdateEl.textContent = 'Letzte Aktualisierung: ' + now.toLocaleTimeString('de-DE', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+  statusText.textContent = 'Live • ' + Object.keys(coinData).length + ' Coins';
+  document.querySelector('.btn-primary').disabled = false;
+  showToast('✅ ' + Object.keys(coinData).length + ' Coins aktualisiert');
+}
+
+function startAutoRefresh() {
+  if (refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshAll, REFRESH_INTERVAL);
+}
+
+function toggleAutoRefresh() {
+  autoRefresh = !autoRefresh;
+  const btn = document.querySelector('.btn-danger');
+  if (autoRefresh) {
+    btn.textContent = '⏸ Auto: AN';
+    btn.classList.add('btn-danger');
+    btn.classList.remove('btn-secondary');
+    startAutoRefresh();
+  } else {
+    btn.textContent = '▶ Auto: AUS';
+    btn.classList.remove('btn-danger');
+    btn.classList.add('btn-secondary');
+    if (refreshTimer) clearInterval(refreshTimer);
+  }
+}
+
+// ===== TABS =====
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    views.forEach(v=>v.style.display='none');
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.tab).style.display='block';
+  });
+});
+
+// ===== WATCHLIST =====
+function toggleWatchlist(symbol, el) {
+  const idx = watchlist.indexOf(symbol);
+  if (idx >= 0) { watchlist.splice(idx,1); el.textContent='☆'; }
+  else { watchlist.push(symbol); el.textContent='★'; }
+  saveWatchlist();
+  renderAll();
+}
+
+function openChart(symbol) {
+  window.open(`https://www.tradingview.com/chart/?symbol=BINANCE:${symbol}`, '_blank');
+}
+
+function copySymbol(symbol) {
+  navigator.clipboard.writeText(symbol);
+  showToast('📋 ' + symbol + ' kopiert');
+}
+
+function exportCSV() {
+  const rows = [['Symbol','Richtung','Score','Preis','24h%','RSI','Vol-Ratio','ATR%','Konfidenz','Einschätzung']];
+  Object.entries(coinData).sort((a,b)=>b[1].assessment.score-a[1].assessment.score).forEach(([sym,d])=>{
+    if(!d.assessment) return;
+    rows.push([sym, d.assessment.direction, d.assessment.score, fmtPrice(d.ind.current), fmtPct(d.ind.change24h), d.ind.rsi.toFixed(1), d.ind.volRatio.toFixed(2), ((d.ind.atr/d.ind.current)*100).toFixed(2), d.assessment.confidence, d.assessment.text.replace(/<[^>]+>/g,'').slice(0,80)]);
+  });
+  const csv = rows.map(r=>r.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'STE_Signals_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📥 CSV exportiert');
+}
+
+// ===== INIT =====
+refreshAll();
+startAutoRefresh();
+
+// Handle visibility change
+document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden && autoRefresh) refreshAll();
+});
+</script>
+</body>
+</html>
