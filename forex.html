@@ -162,6 +162,47 @@ function fmtPct(p) { return (p>=0?'+':'') + p.toFixed(2) + '%'; }
 function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2000); }
 function saveWatchlist() { localStorage.setItem('fx_watchlist', JSON.stringify(watchlist)); }
 
+async function requestNotificationPermission() {
+  if (!("Notification" in window)) return;
+  if (Notification.permission === "granted") return;
+  if (Notification.permission === "default") {
+    const perm = await Notification.requestPermission();
+    if (perm === "granted") {
+      showToast('🔔 Benachrichtigungen aktiviert');
+    }
+  }
+}
+
+// Prüft, ob eine Benachrichtigung für dieses Assessment nötig ist
+function maybeTriggerAssessmentNotification(assessment, item) {
+  // Nur bei neu erworbenem Status senden
+  const lastNotif = localStorage.getItem(`fx_notif_${item.symbol}`);
+  if (lastNotif && lastNotif === assessment.text.substring(0, 30)) return;
+
+  let title = '🪙 Forex Signal';
+  let body = assessment.text;
+
+  // Fib-Level Erkennung
+  if (assessment.gp && assessment.gp.inZone) {
+    body += ` \n📐 Golden Pocket erreicht: ${assessment.gp.desc}`;
+  }
+
+  // CHoCH Erkennung
+  if (assessment.bos && assessment.bos.type.startsWith('CHoCH')) {
+    body += ` \n🔄 ${assessment.bos.desc}`;
+  }
+
+  if (body.includes('Golden Pocket') || body.includes('CHoCH')) {
+    if (Notification.permission === "granted") {
+      new Notification(title, { body });
+    }
+    showToast(title + ': ' + assessment.text.substring(0, 60));
+  }
+
+  // Merken, dass wir schon benachrichtigt haben
+  localStorage.setItem(`fx_notif_${item.symbol}`, assessment.text.substring(0, 30));
+}
+
 // ===== DATA FETCH FROM BINANCE / PROXIES =====
 async function fetchTicker24h(symbol) {
   try {
@@ -402,6 +443,8 @@ async function fetchAssetData(item) {
   ind.klines = klines;
   const session = getMarketSession();
   const assessment = generateAssessment(ind);
+
+  maybeTriggerAssessmentNotification(assessment, item);
 
   return { ...item, ind, assessment, session, sr: ind.sr, bos: assessment.bos, ob: assessment.ob, gp: assessment.gp, structure: assessment.structure };
 }
@@ -691,6 +734,7 @@ tabs.forEach(tab=>{
   });
 });
 
+await requestNotificationPermission();
 refreshAll();
 startAutoRefresh();
 </script>
