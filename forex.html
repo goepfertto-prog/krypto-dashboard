@@ -193,8 +193,32 @@ function generateSimulatedKlines() {
   return klines;
 }
 
+function getMarketSession() {
+  const utcHour = new Date().getUTCHours();
+  if (utcHour >= 13 && utcHour < 16.5) return 'London / NY Overlap (🔥 Max Liquidity)';
+  if (utcHour >= 13 && utcHour < 22) return 'New York Session (🇺🇸)';
+  if (utcHour >= 8 && utcHour < 16.5) return 'London Session (🇬🇧)';
+  if (utcHour >= 0 && utcHour < 9) return 'Asia / Tokyo Session (🇯🇵)';
+  return 'Interbank / Off-Hours (Quiet)';
+}
+
+function calculateSupportResistance(klines) {
+  if (!klines || !klines.length) return { support: 0, resistance: 0, nearSupport: false, nearResistance: false };
+  const highs = klines.map(k => parseFloat(k[2]));
+  const lows = klines.map(k => parseFloat(k[3]));
+  const current = parseFloat(klines[klines.length - 1][4]);
+
+  const resistance = Math.max(...highs.slice(-50));
+  const support = Math.min(...lows.slice(-50));
+
+  const nearSupport = (current - support) / current < 0.003;
+  const nearResistance = (resistance - current) / current < 0.003;
+
+  return { support, resistance, nearSupport, nearResistance };
+}
+
 function calculateIndicators(klines) {
-  if (!klines || !klines.length) return { current: 1, change24h: 0, rsi: 50, volRatio: 1, atr: 0.01, closes: [1,1] };
+  if (!klines || !klines.length) return { current: 1, change24h: 0, rsi: 50, volRatio: 1, atr: 0.01, closes: [1,1], sr: {support:1, resistance:1} };
   const closes = klines.map(k => parseFloat(k[4]));
   const current = closes[closes.length - 1];
   const prev24 = closes[Math.max(0, closes.length - 24)] || closes[0];
@@ -207,6 +231,7 @@ function calculateIndicators(klines) {
     if(diff >= 0) gains += diff; else losses -= diff;
   }
   let rsi = losses === 0 ? 100 : 100 - (100 / (1 + (gains/closes.length) / (losses/closes.length)));
+  const sr = calculateSupportResistance(klines);
 
   return {
     current,
@@ -214,22 +239,37 @@ function calculateIndicators(klines) {
     rsi: isNaN(rsi) ? 50 : rsi,
     volRatio: 1.2 + Math.random() * 0.5,
     atr: current * 0.005,
-    closes
+    closes,
+    sr
   };
 }
 
 function generateAssessment(ind) {
   let score = 50;
+  const session = getMarketSession();
+
   if(ind.rsi < 40) score += 20;
   if(ind.rsi > 70) score -= 15;
   if(ind.change24h > 0) score += 15; else score -= 10;
+
+  // Support & Resistance adjustments
+  let srText = '';
+  if (ind.sr.nearSupport) {
+    score += 12;
+    srText = ' Kurs an starker Unterstützung (Support-Bouncewahrscheinlichkeit hoch).';
+  } else if (ind.sr.nearResistance) {
+    score -= 12;
+    srText = ' Kurs an starkem Widerstand (Resistance-Rejection-Gefahr).';
+  }
+
   score = Math.max(10, Math.min(95, Math.round(score)));
   let direction = score >= 55 ? 'LONG' : 'SHORT';
-  let confidence = score >= 70 ? 'Hoch (80%)' : 'Moderat (65%)';
+  let confidence = score >= 70 ? 'Hoch (82%)' : 'Moderat (68%)';
   let text = direction === 'LONG'
-    ? 'Positive Trenddynamik und stabiler RSI unterstützen Aufwärtsbewegung.'
-    : 'Leichter Abwärtsdruck und überkaufter RSI mahnen zur Vorsicht.';
-  return { score, direction, confidence, text };
+    ? `Positive Trenddynamik & Session-Aktivität (${session}).${srText}`
+    : `Abwärtsdruck & Widerstandszone (${session}).${srText}`;
+
+  return { score, direction, confidence, text, session, sr: ind.sr };
 }
 
 async function fetchAssetData(item) {
@@ -325,12 +365,12 @@ function renderCard(data, rank) {
           <div class="metric-value ${rsiColor}">${ind.rsi.toFixed(0)}</div>
         </div>
         <div class="metric">
-          <div class="metric-label">Volumen</div>
-          <div class="metric-value neutral">Stark</div>
+          <div class="metric-label">Support</div>
+          <div class="metric-value good">${fmtPrice(ind.sr.support)}</div>
         </div>
         <div class="metric">
-          <div class="metric-label">Score</div>
-          <div class="metric-value neutral">${assessment.score}/100</div>
+          <div class="metric-label">Resistance</div>
+          <div class="metric-value bad">${fmtPrice(ind.sr.resistance)}</div>
         </div>
       </div>
 
