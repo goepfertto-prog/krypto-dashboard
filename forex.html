@@ -87,6 +87,7 @@ h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
 </style>
 </head>
 <body>
+<div id="debug" style="position:fixed;top:8px;left:8px;background:var(--red);color:#fff;padding:8px 12px;border-radius:6px;font-size:0.7rem;z-index:9999;font-family:monospace;">⟳ lade...</div>
 <div class="header">
   <h1>🪙 Forex & Edelmetalle Dashboard</h1>
   <div class="status-badge"><span class="dot"></span><span id="statusText">Verbinde...</span></div>
@@ -688,14 +689,24 @@ function renderAll() {
 
 async function refreshAll() {
   statusText.textContent = 'Lade Daten...';
-  for(let item of ALL_ITEMS) {
-    assetData[item.symbol] = await fetchAssetData(item);
+  const debug = document.getElementById('debug');
+  try {
+    for(let item of ALL_ITEMS) {
+      assetData[item.symbol] = await fetchAssetData(item);
+      if(debug) debug.textContent = 'geladen: ' + item.symbol;
+    }
+    renderAll();
+    const now = new Date();
+    lastUpdateEl.textContent = 'Letzte Aktualisierung: ' + now.toLocaleTimeString('de-DE');
+    statusText.textContent = 'Live • ' + ALL_ITEMS.length + ' Paare';
+    showToast('✅ Daten aktualisiert');
+    if(debug) debug.textContent = 'FERTIG ' + ALL_ITEMS.length + ' Paare';
+  } catch(e) {
+    if(debug) debug.textContent = 'FEHLER: ' + e.message;
+    statusText.textContent = 'Fehler beim Laden';
+    showToast('❌ ' + e.message);
+    throw e;
   }
-  renderAll();
-  const now = new Date();
-  lastUpdateEl.textContent = 'Letzte Aktualisierung: ' + now.toLocaleTimeString('de-DE');
-  statusText.textContent = 'Live • ' + ALL_ITEMS.length + ' Paare';
-  showToast('✅ Daten aktualisiert');
 }
 
 function startAutoRefresh() {
