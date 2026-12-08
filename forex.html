@@ -286,7 +286,8 @@ async function fetchAssetData(item) {
   }
 
   const ind = calculateIndicators(klines);
-  const assessment = generateAssessment(ind);
+  const session = getMarketSession();
+  const assessment = generateAssessment(ind, session, ind.sr);
 
   return { ...item, ind, assessment };
 }
@@ -317,7 +318,7 @@ function drawSparkline(canvas, closes, color) {
 }
 
 function renderCard(data, rank) {
-  const { symbol, name, tv, ind, assessment } = data;
+  const { symbol, name, tv, ind, assessment, session, sr } = data;
   const priceColor = ind.change24h >= 0 ? 'green' : 'red';
   const rsiColor = ind.rsi < 40 ? 'good' : (ind.rsi > 70 ? 'bad' : 'neutral');
   // Kauf-/Verkauf-Signal basierend auf kurzfristigem Kursverlauf und RSI
