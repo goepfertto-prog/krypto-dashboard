@@ -233,19 +233,22 @@ function generateAssessment(ind) {
 }
 
 async function fetchAssetData(item) {
-  let ticker = await fetchTicker24h(item.binanceSymbol);
-  let klines = await fetchKlines(item.binanceSymbol, '1h', 100);
+  let klines = [];
+  try {
+    const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${item.binanceSymbol}&interval=1h&limit=100`, {signal: AbortSignal.timeout(5000)});
+    klines = await res.json();
+  } catch (e) {
+    klines = [];
+  }
 
-  if(!ticker || !klines.length) {
-    // Fallback simulation if network fails or pair not found
+  if(!klines || !klines.length || !Array.isArray(klines)) {
     klines = generateSimulatedKlines();
-    ticker = { lastPrice: '1.0850', priceChangePercent: '0.25' };
   }
 
   const ind = calculateIndicators(klines);
   const assessment = generateAssessment(ind);
 
-  return { ...item, ticker, ind, assessment };
+  return { ...item, ind, assessment };
 }
 
 function drawSparkline(canvas, closes, color) {
