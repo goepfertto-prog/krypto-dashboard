@@ -185,7 +185,7 @@ async function requestNotificationPermission() {
   if (typeof window === "undefined" || !("Notification" in window)) return;
   if (typeof window.Notification !== "undefined" && window.Notification.permission === "granted") return;
   if (typeof window.Notification !== "undefined" && window.Notification.permission === "default") {
-    const perm = await Notification.requestPermission();
+    const perm = await window.Notification.requestPermission();
     if (perm === "granted") {
       showToast('🔔 Benachrichtigungen aktiviert');
     }
