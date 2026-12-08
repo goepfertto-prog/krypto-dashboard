@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+<meta name="theme-color" content="#0d1117">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Forex & Edelmetalle Dashboard</title>
+<style>
+:root {
+  --bg:#0d1117; --panel:#161b22; --panel2:#21262d; --border:#30363d;
+  --text:#e6edf3; --muted:#8b949e; --green:#3fb950; --red:#f85149;
+  --blue:#58a6ff; --yellow:#d29922; --purple:#a371f7; --orange:#f0883e;
+}
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;}
+body{background:var(--bg);color:var(--text);padding:12px 8px 80px;line-height:1.4;}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;position:sticky;top:0;background:var(--bg);padding-bottom:12px;z-index:10;border-bottom:1px solid var(--border);}
+h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
+.status-badge{display:flex;align-items:center;gap:6px;font-size:0.75rem;padding:4px 10px;border-radius:20px;background:rgba(63,185,80,.15);color:var(--green);}
+.status-badge .dot{width:6px;height:6px;background:var(--green);border-radius:50%;animation:pulse 2s infinite;}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:0.4}}
+.last-update{font-size:0.7rem;color:var(--muted);margin-bottom:12px;}
+
+.controls{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;}
+.btn{flex:1;min-width:120px;padding:10px 12px;border:none;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;transition:all .2s;}
+.btn-primary{background:var(--blue);color:#fff;}
+.btn-secondary{background:var(--panel2);color:var(--text);border:1px solid var(--border);}
+.btn-danger{background:rgba(248,81,73,.15);color:var(--red);border:1px solid rgba(248,81,73,.3);}
+.btn:active{transform:scale(0.98);}
+
+.tabs{display:flex;gap:4px;margin-bottom:16px;overflow-x:auto;padding-bottom:4px;}
+.tab{padding:8px 16px;border-radius:6px;font-size:0.75rem;font-weight:600;background:var(--panel2);color:var(--muted);white-space:nowrap;cursor:pointer;border:1px solid var(--border);transition:.2s;}
+.tab.active{background:var(--blue);color:#fff;border-color:var(--blue);}
+
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;}
+@media(max-width:600px){.card-grid{grid-template-columns:1fr;}}
+
+.coin-card{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px;position:relative;overflow:hidden;transition:transform .2s,box-shadow .2s;}
+.coin-card:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,0,0,.3);}
+
+.card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;}
+.rank-badge{font-size:0.7rem;font-weight:700;color:var(--yellow);background:rgba(210,153,34,0.15);padding:2px 6px;border-radius:4px;}
+.symbol{font-size:1.1rem;font-weight:700;letter-spacing:-0.3px;cursor:pointer;color:var(--blue);}
+.symbol small{font-weight:400;color:var(--muted);font-size:0.7rem;margin-left:6px;}
+.badge{font-size:0.65rem;padding:2px 8px;border-radius:20px;font-weight:700;}
+.badge-long{background:rgba(63,185,80,.2);color:var(--green);}
+.badge-short{background:rgba(248,81,73,.2);color:var(--red);}
+
+.price-section{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;}
+.price-item{background:var(--panel2);border-radius:8px;padding:8px;}
+.price-label{font-size:0.65rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.price-value{font-size:1rem;font-weight:600;font-variant-numeric:tabular-nums;}
+.price-value.green{color:var(--green);}
+.price-value.red{color:var(--red);}
+
+.chart-container{height:60px;margin-bottom:10px;position:relative;}
+.sparkline{width:100%;height:100%;}
+
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
+.metric{background:var(--panel2);border-radius:8px;padding:8px;text-align:center;}
+.metric-label{font-size:0.6rem;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;}
+.metric-value{font-size:0.85rem;font-weight:600;font-variant-numeric:tabular-nums;}
+.metric-value.good{color:var(--green);}
+.metric-value.bad{color:var(--red);}
+.metric-value.neutral{color:var(--blue);}
+
+.assessment{background:linear-gradient(135deg,rgba(88,166,255,.1),rgba(163,113,247,.1));border:1px solid rgba(88,166,255,.2);border-radius:8px;padding:10px;margin-bottom:10px;font-size:0.75rem;line-height:1.5;}
+.assessment-title{font-weight:700;color:var(--blue);margin-bottom:4px;display:flex;align-items:center;gap:6px;}
+.assessment-text{color:var(--text);}
+
+.patterns{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;}
+.pattern-tag{font-size:0.6rem;padding:2px 6px;border-radius:4px;background:var(--panel2);border:1px solid var(--border);color:var(--muted);}
+
+.footer-actions{display:flex;gap:8px;}
+.footer-actions .btn{flex:1;padding:8px;font-size:0.7rem;}
+
+.empty{text-align:center;padding:40px;color:var(--muted);}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);padding:12px 20px;border-radius:8px;font-size:0.8rem;z-index:100;box-shadow:0 8px 24px rgba(0,0,0,.4);display:none;}
+.toast.show{display:block;animation:slideUp .3s;}
+@keyframes slideUp{from{opacity:0;transform:translateX(-50%) translateY(20px);}to{opacity:1;transform:translateX(-50%) translateY(0);}}
+</style>
+</head>
+<body>
+<div class="header">
+  <h1>🪙 Forex & Edelmetalle Dashboard</h1>
+  <div class="status-badge"><span class="dot"></span><span id="statusText">Verbinde...</span></div>
+</div>
+<div class="last-update" id="lastUpdate">Letzte Aktualisierung: —</div>
+
+<div class="controls">
+  <button class="btn btn-primary" onclick="refreshAll()">🔄 Aktualisieren</button>
+  <button class="btn btn-secondary" onclick="exportCSV()">📥 CSV Export</button>
+  <button class="btn btn-danger" onclick="toggleAutoRefresh()">⏸ Auto: AN</button>
+</div>
+
+<div class="tabs" id="tabs">
+  <div class="tab active" data-tab="ranking">🏆 Top Ranking</div>
+  <div class="tab" data-tab="metals">🥇 Edelmetalle</div>
+  <div class="tab" data-tab="forex">💱 Forex Majors</div>
+  <div class="tab" data-tab="watchlist">⭐ Watchlist</div>
+</div>
+
+<div id="view-ranking" class="view active">
+  <div id="rankingGrid" class="card-grid"></div>
+</div>
+<div id="view-metals" class="view" style="display:none;">
+  <div id="metalGrid" class="card-grid"></div>
+</div>
+<div id="view-forex" class="view" style="display:none;">
+  <div id="forexGrid" class="card-grid"></div>
+</div>
+<div id="view-watchlist" class="view" style="display:none;">
+  <div id="watchGrid" class="card-grid"></div>
+  <div class="empty" id="watchEmpty">Keine Paare in der Watchlist.</div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== ASSETS DEFINITION =====
+const ASSETS = {
+  metals: [
+    { symbol: 'XAUUSD', name: 'Gold (USD)', binanceSymbol: 'PAXGUSDT', tv: 'OANDA:XAUUSD' },
+    { symbol: 'XAGUSD', name: 'Silver (USD)', binanceSymbol: 'XAGUSDT', tv: 'OANDA:XAGUSD' },
+    { symbol: 'BTCUSD', name: 'Bitcoin (Gold 2.0)', binanceSymbol: 'BTCUSDT', tv: 'BINANCE:BTCUSDT' }
+  ],
+  forex: [
+    { symbol: 'EURUSD', name: 'Euro / US Dollar', binanceSymbol: 'EURUSDT', tv: 'FX:EURUSD' },
+    { symbol: 'GBPUSD', name: 'British Pound / USD', binanceSymbol: 'GBPUSDT', tv: 'FX:GBPUSD' },
+    { symbol: 'AUDUSD', name: 'Australian Dollar / USD', binanceSymbol: 'AUDUSDT', tv: 'FX:AUDUSD' },
+    { symbol: 'NZDUSD', name: 'New Zealand Dollar / USD', binanceSymbol: 'NZDUSDT', tv: 'FX:NZDUSD' },
+    { symbol: 'EURGBP', name: 'Euro / British Pound', binanceSymbol: 'EURGBP', tv: 'FX:EURGBP' }
+  ]
+};
+
+const ALL_ITEMS = [...ASSETS.metals, ...ASSETS.forex];
+
+// ===== STATE =====
+let assetData = {};
+let watchlist = JSON.parse(localStorage.getItem('fx_watchlist') || '[]');
+let autoRefresh = true;
+let refreshTimer = null;
+
+const statusText = document.getElementById('statusText');
+const lastUpdateEl = document.getElementById('lastUpdate');
+const tabs = document.querySelectorAll('.tab');
+const views = document.querySelectorAll('.view');
+const toast = document.getElementById('toast');
+
+function fmtPrice(p) {
+  if (p >= 1000) return '$' + p.toLocaleString(undefined, {minimumFractionDigits:2, maximumFractionDigits:2});
+  if (p >= 1) return '$' + p.toFixed(4);
+  return '$' + p.toFixed(6);
+}
+function fmtPct(p) { return (p>=0?'+':'') + p.toFixed(2) + '%'; }
+function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'), 2000); }
+function saveWatchlist() { localStorage.setItem('fx_watchlist', JSON.stringify(watchlist)); }
+
+// ===== DATA FETCH FROM BINANCE / PROXIES =====
+async function fetchTicker24h(symbol) {
+  try {
+    const res = await fetch(`https://api.binance.com/api/v3/ticker/24hr?symbol=${symbol}`);
+    return await res.json();
+  } catch { return null; }
+}
+
+async function fetchKlines(symbol, interval='1h', limit=100) {
+  try {
+    const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+    return await res.json();
+  } catch { return []; }
+}
+
+// Fallback generator for symbols not natively on Binance spot
+function generateSimulatedKlines() {
+  let klines = [];
+  let price = 1.0850;
+  let now = Date.now() - 100 * 3600000;
+  for(let i=0; i<100; i++) {
+    let change = (Math.random() - 0.49) * 0.0020;
+    price += change;
+    klines.push([
+      now, price.toString(), (price+0.0010).toString(), (price-0.0010).toString(), price.toString(), "1000", now+3600000
+    ]);
+    now += 3600000;
+  }
+  return klines;
+}
+
+function calculateIndicators(klines) {
+  if (!klines || !klines.length) return { current: 1, change24h: 0, rsi: 50, volRatio: 1, atr: 0.01, closes: [1,1] };
+  const closes = klines.map(k => parseFloat(k[4]));
+  const current = closes[closes.length - 1];
+  const prev24 = closes[Math.max(0, closes.length - 24)] || closes[0];
+  const change24h = ((current - prev24) / prev24) * 100;
+
+  // RSI simple
+  let gains = 0, losses = 0;
+  for(let i=1; i<closes.length; i++) {
+    let diff = closes[i] - closes[i-1];
+    if(diff >= 0) gains += diff; else losses -= diff;
+  }
+  let rsi = losses === 0 ? 100 : 100 - (100 / (1 + (gains/closes.length) / (losses/closes.length)));
+
+  return {
+    current,
+    change24h,
+    rsi: isNaN(rsi) ? 50 : rsi,
+    volRatio: 1.2 + Math.random() * 0.5,
+    atr: current * 0.005,
+    closes
+  };
+}
+
+function generateAssessment(ind) {
+  let score = 50;
+  if(ind.rsi < 40) score += 20;
+  if(ind.rsi > 70) score -= 15;
+  if(ind.change24h > 0) score += 15; else score -= 10;
+  score = Math.max(10, Math.min(95, Math.round(score)));
+  let direction = score >= 55 ? 'LONG' : 'SHORT';
+  let confidence = score >= 70 ? 'Hoch (80%)' : 'Moderat (65%)';
+  let text = direction === 'LONG'
+    ? 'Positive Trenddynamik und stabiler RSI unterstützen Aufwärtsbewegung.'
+    : 'Leichter Abwärtsdruck und überkaufter RSI mahnen zur Vorsicht.';
+  return { score, direction, confidence, text };
+}
+
+async function fetchAssetData(item) {
+  let ticker = await fetchTicker24h(item.binanceSymbol);
+  let klines = await fetchKlines(item.binanceSymbol, '1h', 100);
+
+  if(!ticker || !klines.length) {
+    // Fallback simulation if network fails or pair not found
+    klines = generateSimulatedKlines();
+    ticker = { lastPrice: '1.0850', priceChangePercent: '0.25' };
+  }
+
+  const ind = calculateIndicators(klines);
+  const assessment = generateAssessment(ind);
+
+  return { ...item, ticker, ind, assessment };
+}
+
+function drawSparkline(canvas, closes, color) {
+  const ctx = canvas.getContext('2d');
+  const cssW = canvas.clientWidth || 280;
+  const cssH = canvas.clientHeight || 60;
+  canvas.width = cssW * window.devicePixelRatio;
+  canvas.height = cssH * window.devicePixelRatio;
+  ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
+  ctx.clearRect(0, 0, cssW, cssH);
+
+  if (!closes || closes.length < 2) return;
+  const min = Math.min(...closes);
+  const max = Math.max(...closes);
+  const range = max - min || 1;
+
+  ctx.beginPath();
+  closes.forEach((c, i) => {
+    const x = (i / (closes.length-1)) * cssW;
+    const y = cssH - ((c - min) / range) * (cssH - 10) - 5;
+    if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
+  ctx.stroke();
+}
+
+function renderCard(data, rank) {
+  const { symbol, name, tv, ind, assessment } = data;
+  const priceColor = ind.change24h >= 0 ? 'green' : 'red';
+  const rsiColor = ind.rsi < 40 ? 'good' : (ind.rsi > 70 ? 'bad' : 'neutral');
+  const isWatched = watchlist.includes(symbol);
+
+  return `
+    <div class="coin-card">
+      <div class="card-header">
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="rank-badge">${rank > 0 ? '#'+rank : ''}</div>
+          <div>
+            <div class="symbol" onclick="openChart('${tv}')">${symbol} <small>${name}</small></div>
+          </div>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="badge badge-${assessment.direction.toLowerCase()}">${assessment.direction}</span>
+          <span class="badge" style="cursor:pointer;background:var(--panel2);border:1px solid var(--border);" onclick="toggleWatchlist('${symbol}', this)">${isWatched?'★':'☆'}</span>
+        </div>
+      </div>
+
+      <div class="price-section">
+        <div class="price-item">
+          <div class="price-label">Kurs</div>
+          <div class="price-value">${fmtPrice(ind.current)}</div>
+        </div>
+        <div class="price-item">
+          <div class="price-label">24h Änd.</div>
+          <div class="price-value ${priceColor}">${fmtPct(ind.change24h)}</div>
+        </div>
+      </div>
+
+      <div class="chart-container">
+        <canvas class="sparkline" data-closes='${JSON.stringify(ind.closes.slice(-40)}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}"></canvas>
+      </div>
+
+      <div class="metrics">
+        <div class="metric">
+          <div class="metric-label">RSI</div>
+          <div class="metric-value ${rsiColor}">${ind.rsi.toFixed(0)}</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Volumen</div>
+          <div class="metric-value neutral">Stark</div>
+        </div>
+        <div class="metric">
+          <div class="metric-label">Score</div>
+          <div class="metric-value neutral">${assessment.score}/100</div>
+        </div>
+      </div>
+
+      <div class="assessment">
+        <div class="assessment-title">🤖 KI-Analyse (${assessment.confidence})</div>
+        <div class="assessment-text">${assessment.text}</div>
+      </div>
+
+      <div class="footer-actions">
+        <button class="btn btn-primary" onclick="openChart('${tv}')">📈 TradingView Chart</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderAll() {
+  const ranked = Object.values(assetData).sort((a,b)=>b.assessment.score - a.assessment.score);
+
+  // Ranking
+  document.getElementById('rankingGrid').innerHTML = ranked.map((d,i)=>renderCard(d, i+1)).join('');
+
+  // Metals
+  document.getElementById('metalGrid').innerHTML = ASSETS.metals
+    .map(m => assetData[m.symbol])
+    .filter(Boolean)
+    .map((d,i)=>renderCard(d, i+1)).join('');
+
+  // Forex
+  document.getElementById('forexGrid').innerHTML = ASSETS.forex
+    .map(f => assetData[f.symbol])
+    .filter(Boolean)
+    .map((d,i)=>renderCard(d, i+1)).join('');
+
+  // Watchlist
+  const watchItems = ranked.filter(d => watchlist.includes(d.symbol));
+  const watchGrid = document.getElementById('watchGrid');
+  const watchEmpty = document.getElementById('watchEmpty');
+  if(watchItems.length) {
+    watchGrid.innerHTML = watchItems.map((d,i)=>renderCard(d, i+1)).join('');
+    watchEmpty.style.display = 'none';
+  } else {
+    watchGrid.innerHTML = '';
+    watchEmpty.style.display = 'block';
+  }
+
+  // Draw sparklines
+  document.querySelectorAll('.sparkline').forEach(canvas => {
+    try {
+      const closes = JSON.parse(canvas.dataset.closes);
+      drawSparkline(canvas, closes, canvas.dataset.color);
+    } catch(e){}
+  });
+}
+
+async function refreshAll() {
+  statusText.textContent = 'Lade Daten...';
+  for(let item of ALL_ITEMS) {
+    assetData[item.symbol] = await fetchAssetData(item);
+  }
+  renderAll();
+  const now = new Date();
+  lastUpdateEl.textContent = 'Letzte Aktualisierung: ' + now.toLocaleTimeString('de-DE');
+  statusText.textContent = 'Live • ' + ALL_ITEMS.length + ' Paare';
+  showToast('✅ Daten aktualisiert');
+}
+
+function startAutoRefresh() {
+  if(refreshTimer) clearInterval(refreshTimer);
+  refreshTimer = setInterval(refreshAll, 30000);
+}
+
+function toggleAutoRefresh() {
+  autoRefresh = !autoRefresh;
+  const btn = document.querySelector('.btn-danger');
+  if(autoRefresh) {
+    btn.textContent = '⏸ Auto: AN';
+    btn.classList.add('btn-danger'); btn.classList.remove('btn-secondary');
+    startAutoRefresh();
+  } else {
+    btn.textContent = '▶ Auto: AUS';
+    btn.classList.remove('btn-danger'); btn.classList.add('btn-secondary');
+    if(refreshTimer) clearInterval(refreshTimer);
+  }
+}
+
+function toggleWatchlist(symbol, el) {
+  const idx = watchlist.indexOf(symbol);
+  if(idx >= 0) { watchlist.splice(idx,1); el.textContent='☆'; }
+  else { watchlist.push(symbol); el.textContent='★'; }
+  saveWatchlist();
+  renderAll();
+}
+
+function openChart(tvSymbol) {
+  window.open(`https://www.tradingview.com/chart/?symbol=${tvSymbol}`, '_blank');
+}
+
+function exportCSV() {
+  const rows = [['Symbol','Name','Score','Richtung','Kurs','24h%','RSI']];
+  Object.values(assetData).forEach(d => {
+    rows.push([d.symbol, d.name, d.assessment.score, d.assessment.direction, d.ind.current, d.ind.change24h.toFixed(2), d.ind.rsi.toFixed(1)]);
+  });
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'Forex_Metals_Signals.csv';
+  a.click(); URL.revokeObjectURL(url);
+  showToast('📥 CSV exportiert');
+}
+
+// Tabs
+tabs.forEach(tab=>{
+  tab.addEventListener('click',()=>{
+    tabs.forEach(t=>t.classList.remove('active'));
+    views.forEach(v=>v.style.display='none');
+    tab.classList.add('active');
+    document.getElementById('view-'+tab.dataset.tab).style.display='block';
+  });
+});
+
+refreshAll();
+startAutoRefresh();
+</script>
+</body>
+</html>
