@@ -182,9 +182,9 @@ function showToast(msg) { toast.textContent = msg; toast.classList.add('show'); 
 function saveWatchlist() { localStorage.setItem('fx_watchlist', JSON.stringify(watchlist)); }
 
 async function requestNotificationPermission() {
-  if (!("Notification" in window)) return;
-  if (Notification.permission === "granted") return;
-  if (Notification.permission === "default") {
+  if (typeof window === "undefined" || !("Notification" in window)) return;
+  if (typeof window.Notification !== "undefined" && window.Notification.permission === "granted") return;
+  if (typeof window.Notification !== "undefined" && window.Notification.permission === "default") {
     const perm = await Notification.requestPermission();
     if (perm === "granted") {
       showToast('🔔 Benachrichtigungen aktiviert');
@@ -212,8 +212,8 @@ function maybeTriggerAssessmentNotification(assessment, item) {
   }
 
   if (body.includes('Golden Pocket') || body.includes('CHoCH')) {
-    if (Notification.permission === "granted") {
-      new Notification(title, { body });
+    if (typeof window.Notification !== "undefined" && window.Notification.permission === "granted") {
+      new window.Notification(title, { body });
     }
     showToast(title + ': ' + assessment.text.substring(0, 60));
   }
