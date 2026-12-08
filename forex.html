@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 <meta name="theme-color" content="#0d1117">
-<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Forex & Edelmetalle Dashboard</title>
 <style>
@@ -297,7 +297,7 @@ function renderCard(data, rank) {
         </div>
         <div style="display:flex;gap:6px;align-items:center;">
           <span class="badge badge-${assessment.direction.toLowerCase()}">${assessment.direction}</span>
-          <span class="badge ${signalBadgeClass}" style="cursor:pointer;background:var(--panel2);border:1px solid var(--border);color:${signalBadgeClass==='buy'?'#3fb950':signalBadgeClass==='sell'?'#f85149':'#8b949e'};onclick=\"toggleWatchlist('${symbol}', this)\">${isWatched?'★':'☆'}</span>
+          <span class="badge ${signalBadgeClass}" style="cursor:pointer;background:var(--panel2);border:1px solid var(--border);color:${signalBadgeClass==='buy'?'#3fb950':signalBadgeClass==='sell'?'#f85149':'#8b949e'};" onclick="toggleWatchlist('${symbol}', this)">${isWatched?'★':'☆'}</span>
         </div>
       </div>
 
@@ -313,7 +313,7 @@ function renderCard(data, rank) {
       </div>
 
       <div class="chart-container">
-        <canvas class="sparkline" data-closes='${JSON.stringify(ind.closes.slice(-40)}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}"></canvas>
+        <canvas class="sparkline" data-closes='${JSON.stringify(ind.closes.slice(-40))}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}"></canvas>
       </div>
 
       <div class="metrics">
