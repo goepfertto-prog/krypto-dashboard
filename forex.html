@@ -217,6 +217,147 @@ function calculateSupportResistance(klines) {
   return { support, resistance, nearSupport, nearResistance };
 }
 
+// ===== BOS STRATEGIE LOGIK (Break of Structure, ChoCH, Orderblöcke, Golden Pocket) =====
+function findSwingPoints(klines) {
+  const highs = klines.map(k => parseFloat(k[2]));
+  const lows = klines.map(k => parseFloat(k[3]));
+  let swingHighs = [];
+  let swingLows = [];
+  for (let i = 2; i < klines.length - 2; i++) {
+    if (highs[i] > highs[i-1] && highs[i] > highs[i-2] && highs[i] > highs[i+1] && highs[i] > highs[i+2]) {
+      swingHighs.push({ index: i, price: highs[i] });
+    }
+    if (lows[i] < lows[i-1] && lows[i] < lows[i-2] && lows[i] < lows[i+1] && lows[i] < lows[i+2]) {
+      swingLows.push({ index: i, price: lows[i] });
+    }
+  }
+  return { swingHighs, swingLows };
+}
+
+function detectMarketStructure(klines) {
+  const { swingHighs, swingLows } = findSwingPoints(klines);
+  if (swingHighs.length < 2 || swingLows.length < 2) return { trend: 'RANGING', description: 'Unklare Struktur / Ranging' };
+
+  const lastHighs = swingHighs.slice(-2);
+  const lastLows = swingLows.slice(-2);
+
+  const hh = lastHighs[1].price > lastHighs[0].price;
+  const hl = lastLows[1].price > lastLows[0].price;
+  const lh = lastHighs[1].price < lastHighs[0].price;
+  const ll = lastLows[1].price < lastLows[0].price;
+
+  if (hh && hl) return { trend: 'BULLISH', description: 'Bullish (Higher Highs & Higher Lows)' };
+  if (lh && ll) return { trend: 'BEARISH', description: 'Bearish (Lower Highs & Lower Lows)' };
+  return { trend: 'RANGING', description: 'Unklare Struktur / Konsolidierung' };
+}
+
+function detectBOSAndChoCH(klines, trend) {
+  const { swingHighs, swingLows } = findSwingPoints(klines);
+  const closes = klines.map(k => parseFloat(k[4]));
+  const current = closes[closes.length - 1];
+
+  if (!swingHighs.length || !swingLows.length) return { type: 'NONE', desc: 'Kein Signal' };
+
+  const lastSwingHigh = swingHighs[swingHighs.length - 1];
+  const lastSwingLow = swingLows[swingLows.length - 1];
+
+  if (trend === 'BEARISH' && current > lastSwingHigh.price) {
+    return { type: 'CHoCH_BULLISH', desc: '🔵 CHoCH Bullish: Bruch des letzten Lower Highs. Vorbereitung LONG.' };
+  }
+  if (trend === 'BULLISH' && current < lastSwingLow.price) {
+    return { type: 'CHoCH_BEARISH', desc: '🔴 CHoCH Bearish: Bruch des letzten Higher Lows. Vorbereitung SHORT.' };
+  }
+  if (trend === 'BULLISH' && current > lastSwingHigh.price) {
+    return { type: 'BOS_BULLISH', desc: '🔵 BOS Bullish: Higher High bestätigt. Fortsetzung LONG.' };
+  }
+  if (trend === 'BEARISH' && current < lastSwingLow.price) {
+    return { type: 'BOS_BEARISH', desc: '🔴 BOS Bearish: Lower Low bestätigt. Fortsetzung SHORT.' };
+  }
+  return { type: 'NONE', desc: 'Kein BOS / CHoCH Signal aktiv' };
+}
+
+function detectOrderBlock(klines, bosSignal) {
+  if (bosSignal.type === 'NONE') return { active: false, low: 0, high: 0, desc: '' };
+  const closes = klines.map(k => parseFloat(k[4]));
+  const opens = klines.map(k => parseFloat(k[1]));
+  const highs = klines.map(k => parseFloat(k[2]));
+  const lows = klines.map(k => parseFloat(k[3]));
+
+  let ob = { active: false, low: 0, high: 0, desc: '' };
+
+  if (bosSignal.type === 'BOS_BULLISH' || bosSignal.type === 'CHoCH_BULLISH') {
+    for (let i = klines.length - 2; i >= klines.length - 15; i--) {
+      if (closes[i] < opens[i]) {
+        ob = { active: true, low: lows[i], high: highs[i], desc: 'Bullish Orderblock (Akkumulation)' };
+        break;
+      }
+    }
+  } else if (bosSignal.type === 'BOS_BEARISH' || bosSignal.type === 'CHoCH_BEARISH') {
+    for (let i = klines.length - 2; i >= klines.length - 15; i--) {
+      if (closes[i] > opens[i]) {
+        ob = { active: true, low: lows[i], high: highs[i], desc: 'Bearish Orderblock (Distribution)' };
+        break;
+      }
+    }
+  }
+  return ob;
+}
+
+function calculateGoldenPocket(klines, trend) {
+  const { swingHighs, swingLows } = findSwingPoints(klines);
+  if (!swingHighs.length || !swingLows.length) return { inZone: false, low: 0, high: 0, desc: 'Keine Fibonacci-Zone' };
+
+  let gp = { inZone: false, low: 0, high: 0, desc: '' };
+  const current = parseFloat(klines[klines.length - 1][4]);
+
+  if (trend === 'BULLISH') {
+    const low = Math.min(...swingLows.slice(-3).map(s => s.price));
+    const high = Math.max(...swingHighs.slice(-3).map(s => s.price));
+    const diff = high - low;
+    const gpHigh = high - diff * 0.618;
+    const gpLow = high - diff * 0.786;
+    const inZone = current <= gpHigh && current >= gpLow;
+    gp = { inZone, low: gpLow, high: gpHigh, desc: `Golden Pocket (${gpLow.toFixed(4)} - ${gpHigh.toFixed(4)})` };
+  } else if (trend === 'BEARISH') {
+    const high = Math.max(...swingHighs.slice(-3).map(s => s.price));
+    const low = Math.min(...swingLows.slice(-3).map(s => s.price));
+    const diff = high - low;
+    const gpLow = low + diff * 0.618;
+    const gpHigh = low + diff * 0.786;
+    const inZone = current >= gpLow && current <= gpHigh;
+    gp = { inZone, low: gpLow, high: gpHigh, desc: `Golden Pocket (${gpLow.toFixed(4)} - ${gpHigh.toFixed(4)})` };
+  }
+  return gp;
+}
+
+function generateAssessment(ind) {
+  const klines = ind.klines;
+  const session = getMarketSession();
+  const structure = detectMarketStructure(klines);
+  const bos = detectBOSAndChoCH(klines, structure.trend);
+  const ob = detectOrderBlock(klines, bos);
+  const gp = calculateGoldenPocket(klines, structure.trend);
+
+  let score = 50;
+  if (structure.trend === 'BULLISH') score += 15;
+  if (structure.trend === 'BEARISH') score -= 15;
+  if (bos.type === 'BOS_BULLISH' || bos.type === 'CHoCH_BULLISH') score += 20;
+  if (bos.type === 'BOS_BEARISH' || bos.type === 'CHoCH_BEARISH') score -= 20;
+  if (gp.inZone) score += (structure.trend === 'BULLISH' ? 15 : -15);
+  if (ob.active) score += (structure.trend === 'BULLISH' ? 10 : -10);
+
+  score = Math.max(10, Math.min(95, Math.round(score)));
+  let direction = score >= 55 ? 'LONG' : 'SHORT';
+  let confidence = score >= 70 ? 'Hoch (85%)' : 'Moderat (70%)';
+
+  let text = `${structure.description}. ${bos.desc}`;
+  if (ob.active) text += ` ${ob.desc} aktiv.`;
+  if (gp.inZone) text += ` Kurs im ${gp.desc} (Fibonacci Retracement Zone).`;
+  text += ` Session: ${session}.`;
+
+  return { score, direction, confidence, text, session, sr: ind.sr, bos, ob, gp, structure };
+}
+
 function calculateIndicators(klines) {
   if (!klines || !klines.length) return { current: 1, change24h: 0, rsi: 50, volRatio: 1, atr: 0.01, closes: [1,1], sr: {support:1, resistance:1} };
   const closes = klines.map(k => parseFloat(k[4]));
@@ -286,8 +427,9 @@ async function fetchAssetData(item) {
   }
 
   const ind = calculateIndicators(klines);
+  ind.klines = klines;
   const session = getMarketSession();
-  const assessment = generateAssessment(ind, session, ind.sr);
+  const assessment = generateAssessment(ind);
 
   return { ...item, ind, assessment };
 }
@@ -380,7 +522,7 @@ function drawSparkline(canvas, closes, color, current, support, resistance) {
 }
 
 function renderCard(data, rank) {
-  const { symbol, name, tv, ind, assessment, session, sr } = data;
+  const { symbol, name, tv, ind, assessment, session, sr, bos, ob, gp, structure } = data;
   const priceColor = ind.change24h >= 0 ? 'green' : 'red';
   const rsiColor = ind.rsi < 40 ? 'good' : (ind.rsi > 70 ? 'bad' : 'neutral');
   // Kauf-/Verkauf-Signal basierend auf kurzfristigem Kursverlauf und RSI
@@ -391,6 +533,18 @@ function renderCard(data, rank) {
     signalBadgeClass = 'badge-sell';
   }
   const isWatched = watchlist.includes(symbol);
+
+  // BOS / CHoCH / Orderblock / Golden Pocket Visualisierung
+  let bosText = '', obText = '', gpText = '';
+  if (bos.type !== 'NONE') {
+    bosText = `BOS: ${bos.desc}`;
+  }
+  if (ob.active) {
+    obText = ` Orderblock: ${ob.desc}`;
+  }
+  if (gp.inZone) {
+    gpText = `📐 ${gp.desc}`;
+  }
 
   return `
     <div class="coin-card">
@@ -440,6 +594,13 @@ function renderCard(data, rank) {
       <div class="assessment">
         <div class="assessment-title">🤖 KI-Analyse (${assessment.confidence})</div>
         <div class="assessment-text">${assessment.text}</div>
+      </div>
+
+      <div class="patterns">
+        <span class="pattern-tag" style="color:${structure.trend==='BULLISH'?'#3fb950':structure.trend==='BEARISH'?'#f85149':'#58a6ff'}">${structure.description}</span>
+        ${bosText}
+        ${obText}
+        ${gpText}
       </div>
 
       <div class="footer-actions">
