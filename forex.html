@@ -403,7 +403,7 @@ async function fetchAssetData(item) {
   const session = getMarketSession();
   const assessment = generateAssessment(ind);
 
-  return { ...item, ind, assessment };
+  return { ...item, ind, assessment, session, sr: ind.sr, bos: assessment.bos, ob: assessment.ob, gp: assessment.gp, structure: assessment.structure };
 }
 
 function drawSparkline(canvas, closes, color, current, support, resistance) {
