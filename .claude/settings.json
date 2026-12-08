@@ -1,0 +1,16 @@
+
+{
+  "maxEffortLevel": "medium",
+  "permissions": { "defaultMode": "acceptEdits" },
+  "env": {
+    "ANTHROPIC_BASE_URL": "http://localhost:20128/v1",
+    "ANTHROPIC_AUTH_TOKEN": "sk-74f1afb6a93befce-41ef00-0f2cdc1e",
+    "ANTHROPIC_API_KEY": "",
+    "ANTHROPIC_MODEL": "free-stack2",
+    "ANTHROPIC_DEFAULT_OPUS_MODEL": "free-stack2",
+    "ANTHROPIC_DEFAULT_SONNET_MODEL": "free-stack2",
+    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "free-stack2",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "131072",
+    "CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC": "1"
+  }
+}

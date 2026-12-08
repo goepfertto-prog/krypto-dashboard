@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#0d1117">
+<title>Super Trader Engine - Crypto Dashboard</title>
+<style>
+:root {
+  --bg: #0d1117;
+  --panel: #161b22;
+  --border: #2d333b;
+  --text: #e6edf3;
+  --muted: #8b949e;
+  --green: #3fb950;
+  --red: #f85149;
+  --blue: #58a6ff;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+body { background: var(--bg); color: var(--text); padding: 12px; }
+.container { max-width: 900px; margin: 0 auto; }
+h1 { font-size: 1.4rem; margin-bottom: 2px; }
+h2 { font-size: 1.1rem; margin: 20px 0 10px; color: var(--blue); }
+.status { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 0.8rem; background: rgba(63,185,80,.15); color: var(--green); }
+.status .dot { color: var(--green); }
+.sub { color: var(--muted); font-size: 0.85rem; margin-bottom: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.card { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+.card .sym { font-size: 1.2rem; font-weight: 700; }
+.card .dir { font-weight: 700; }
+.card .dir.LONG { color: var(--green); }
+.card .dir.SHORT { color: var(--red); }
+.card .price { color: var(--muted); font-size: 0.9rem; }
+.card .rr { color: var(--blue); font-size: 0.9rem; margin-top: 6px; }
+.card .conf { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.card .tags { margin-top: 8px; font-size: 0.75rem; color: var(--muted); word-break: break-word; }
+.tag { background: var(--border); border-radius: 4px; padding: 2px 6px; margin-right: 4px; display: inline-block; }
+.footer { margin-top: 20px; color: var(--muted); font-size: 0.75rem; text-align: center; }
+.empty { text-align: center; color: var(--muted); padding: 40px; }
+.btn { display: block; margin: 12px auto; background: var(--blue); color: #fff; border: none; padding: 10px 24px; border-radius: 8px; cursor: pointer; font-size: 0.95rem; }
+.btn:hover { opacity: .9; }
+.auto-refresh { display: inline-block; margin-left: 10px; color: var(--muted); font-size: 0.75rem; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>🚀 Super Trader Engine - Crypto Dashboard</h1>
+  <div>
+    <span class="status"><span class="dot">●</span> Live</span>
+    <span class="auto-refresh">Auto-Refresh 30s</span>
+  </div>
+  <div class="sub">Nur Altcoins &amp; Memecoins | LONG Signale mit Konfidenz &gt;= 75%</div>
+  <h2>Top-Signale (Trading Plattform Import)</h2>
+  <div id="cards" class="grid"></div>
+  <div id="empty" class="empty" style="display:none;">Keine aktiven Signale gefunden.</div>
+  <button class="btn" onclick="window.location.reload()">Aktualisieren</button>
+  <div class="footer">TradingPlatform-Format: CSV/JSON für TradingView, 3Commas, Cryptohopper, Gunbot, Hummingbot</div>
+</div>
+
+<script>
+const CARD_TEMPLATE = `
+<div class="card">
+  <div class="sym">{{SYMBOL}}</div>
+  <div class="dir {{DIR}}">{{DIR}}</div>
+  <div class="price">Entry: { {ENTRY:.8f} } | Stop: { {SL:.8f} } | Ziel 3: { {T3:.8f} }</div>
+  <div class="rr">Risk:Reward = {{CRR}}</div>
+  <div class="conf">Konfidenz: {{CONF}}%</div>
+  <div class="tags">{{PATTERNS}}</div>
+</div>`;
+
+function fmt(v) {
+  if (typeof v !== 'number') return v || 'N/A';
+  if (v >= 1) return v.toFixed(2);
+  if (v >= 0.0001) return v.toFixed(6);
+  return v.toFixed(10);
+}
+
+async function load() {
+  const res = await fetch('/api/signals');
+  if (!res.ok) { console.error('API-Fehler', res.status); return; }
+  const data = await res.json();
+  const signals = data.signals || [];
+  const container = document.getElementById('cards');
+  const empty = document.getElementById('empty');
+  container.innerHTML = '';
+  if (!signals.length) {
+    empty.style.display = 'block';
+    return;
+  }
+  empty.style.display = 'none';
+  signals.forEach(s => {
+    const entry = parseFloat(s['entry'] || s.get('entry'));
+    // Signale aus JSON: Suche in mehreren Feldern
+    const e = parseFloat(s.entry) || parseFloat(s.get && s.get('entry'));
+    const sym = s['symbol'] || (s.get && s.get('symbol')) || 'N/A';
+    const dir = s['direction'] || (s.get && s.get('direction')) || 'LONG';
+    const conf = s['confidence'] || (s.get && s.get('confidence')) || '0';
+    const rr = s['risk_reward_ratio'] || (s.get && s.get('risk_reward_ratio'));
+    const patterns = (s['patterns_voted'] || (s.get && s.get('patterns_voted')) || []).map(p => p['type'] || p.type).join('; ');
+    const html = CARD_TEMPLATE
+      .replace('{{SYMBOL}}', sym)
+      .replace('{{DIR}}', dir)
+      .replace('{{DIR}}', dir)
+      .replace('{{ENTRY:.8f}}', fmt(e))
+      .replace('{{SL:.8f}}', fmt(s['stop_loss'] || (s.get && s.get('stop_loss'))))
+      .replace('{{T3:.8f}}', fmt(s['target_3'] || (s.get && s.get('target_3'))))
+      .replace('{{CRR}}', rr !== undefined ? ('1:' + parseFloat(rr).toFixed(2)) : 'N/A')
+      .replace('{{CONF}}', conf !== undefined ? parseFloat(conf) * 100 : 'N/A')
+      .replace('{{PATTERNS}}', patterns || 'N/A');
+    container.innerHTML += html;
+  });
+}
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>

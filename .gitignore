@@ -1,0 +1,73 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+pip-wheel-metadata/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environments
+venv/
+ENV/
+env/
+.venv
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Project Specific
+.env
+.env.local
+*.log
+trader_engine.log
+engine_service.log
+multi_asset_scan.log
+
+# Data & Cache
+trader/
+__pycache__/
+*.json.bak
+.cache/
+.claude/settings.local.json
+
+# Temporary Files
+*.tmp
+*.temp
+*.bak
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Not Relevant
+FitnessApp.swift
+Info.plist
+XCODE_SETUP_DEUTSCH.md
+AKTIENANALYSE_S&P500_26_NOV_2026.md
+
+# Legacy Code (keep but don't worry about)
+# _legacy/ is intentionally tracked for reference
+# See _legacy/README.md for details

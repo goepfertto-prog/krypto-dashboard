@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Fitness Dashboard">
+    <meta name="theme-color" content="#000000">
+    <title>Fitness Dashboard</title>
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect fill='%23EF4444' width='180' height='180'/><text x='90' y='100' font-size='80' font-weight='bold' fill='white' text-anchor='middle' dominant-baseline='middle'>❤️</text></svg>">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            min-height: 100vh;
+            background: #000;
+            padding-bottom: 80px;
+        }
+
+        header {
+            padding: 20px;
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            text-align: center;
+            padding-top: 40px;
+        }
+
+        header h1 {
+            font-size: 28px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        header p {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 20px;
+        }
+
+        .tab-buttons {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            margin-bottom: 20px;
+            scroll-behavior: smooth;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        .tab-buttons::-webkit-scrollbar {
+            display: none;
+        }
+
+        .tab-btn {
+            flex-shrink: 0;
+            padding: 10px 16px;
+            background: #1f2937;
+            border: none;
+            border-radius: 20px;
+            color: #9ca3af;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab-btn.active {
+            background: #EF4444;
+            color: #fff;
+        }
+
+        .tab-btn:active {
+            transform: scale(0.95);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #1f2937 0%, #111827 100%);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #374151;
+        }
+
+        .stat-card.primary {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            border: none;
+        }
+
+        .stat-card.blue {
+            background: linear-gradient(135deg, #3B82F6 0%, #1D4ED8 100%);
+            border: none;
+        }
+
+        .stat-card.purple {
+            background: linear-gradient(135deg, #8B5CF6 0%, #6D28D9 100%);
+            border: none;
+        }
+
+        .stat-card.orange {
+            background: linear-gradient(135deg, #F97316 0%, #EA580C 100%);
+            border: none;
+        }
+
+        .stat-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .stat-title {
+            font-size: 14px;
+            opacity: 0.9;
+            font-weight: 600;
+        }
+
+        .stat-icon {
+            font-size: 24px;
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .stat-label {
+            font-size: 12px;
+            opacity: 0.8;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: rgba(255, 255, 255, 0.8);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .chart-container {
+            background: #1f2937;
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 16px;
+            border: 1px solid #374151;
+        }
+
+        .chart-title {
+            font-size: 16px;
+            font-weight: 600;
+            margin-bottom: 16px;
+        }
+
+        .chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-around;
+            height: 150px;
+            gap: 8px;
+        }
+
+        .bar {
+            flex: 1;
+            background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);
+            border-radius: 8px 8px 0 0;
+            min-height: 4px;
+            position: relative;
+            transition: all 0.3s;
+        }
+
+        .bar:active {
+            opacity: 0.8;
+        }
+
+        .bar-label {
+            position: absolute;
+            bottom: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        .bar-value {
+            position: absolute;
+            top: -24px;
+            left: 50%;
+            transform: translateX(-50%);
+            font-size: 11px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .workout-item {
+            background: #1f2937;
+            border-radius: 12px;
+            padding: 16px;
+            margin-bottom: 12px;
+            border: 1px solid #374151;
+        }
+
+        .workout-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 12px;
+        }
+
+        .workout-title {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .workout-duration {
+            font-size: 14px;
+            font-weight: 600;
+            color: #3B82F6;
+        }
+
+        .workout-date {
+            font-size: 12px;
+            color: #9ca3af;
+            margin-bottom: 8px;
+        }
+
+        .workout-stats {
+            display: flex;
+            gap: 16px;
+            font-size: 12px;
+        }
+
+        .workout-stat {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            color: #d1d5db;
+        }
+
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: #1f2937;
+            border-top: 1px solid #374151;
+            display: flex;
+            justify-content: space-around;
+            padding: 12px 0 20px 0;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .nav-btn {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            background: none;
+            border: none;
+            color: #9ca3af;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        .nav-btn.active {
+            color: #EF4444;
+        }
+
+        .nav-btn span:first-child {
+            font-size: 24px;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.9);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .empty-state-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 12px;
+            background: #1f2937;
+            border: 1px solid #374151;
+            border-radius: 8px;
+            color: #fff;
+            font-size: 14px;
+        }
+
+        .input-group input::placeholder {
+            color: #6b7280;
+        }
+
+        .input-group button {
+            padding: 12px 20px;
+            background: #EF4444;
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .input-group button:active {
+            transform: scale(0.95);
+            background: #DC2626;
+        }
+
+        .info-box {
+            background: #1f2937;
+            border-left: 4px solid #EF4444;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            color: #d1d5db;
+            margin-bottom: 16px;
+        }
+
+        @media (max-width: 480px) {
+            header h1 {
+                font-size: 24px;
+            }
+
+            .stat-value {
+                font-size: 32px;
+            }
+
+            .chart {
+                height: 120px;
+            }
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px 20px;
+            color: #9ca3af;
+        }
+
+        .spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #374151;
+            border-top-color: #EF4444;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>❤️ Fitness Dashboard</h1>
+            <p>Deine Gesundheitsdaten</p>
+        </header>
+
+        <div class="content">
+            <div class="tab-buttons">
+                <button class="tab-btn active" onclick="switchTab('overview')">📊 Übersicht</button>
+                <button class="tab-btn" onclick="switchTab('steps')">👟 Schritte</button>
+                <button class="tab-btn" onclick="switchTab('heart')">❤️ Puls</button>
+                <button class="tab-btn" onclick="switchTab('sleep')">😴 Schlaf</button>
+                <button class="tab-btn" onclick="switchTab('workouts')">💪 Trainings</button>
+            </div>
+
+            <!-- Overview Tab -->
+            <div id="overview" class="tab-content active">
+                <div class="stat-card primary">
+                    <div class="stat-header">
+                        <div class="stat-title">Heutige Schritte</div>
+                        <div class="stat-icon">👟</div>
+                    </div>
+                    <div class="stat-value" id="overviewSteps">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="overviewStepsProgress" style="width: 0%"></div>
+                    </div>
+                    <div class="stat-label">Ziel: 10.000 Schritte</div>
+                </div>
+
+                <div class="stat-card blue">
+                    <div class="stat-header">
+                        <div class="stat-title">Ruhepuls</div>
+                        <div class="stat-icon">❤️</div>
+                    </div>
+                    <div class="stat-value" id="overviewHeart">--</div>
+                    <div class="stat-label">Normal: 60-100 bpm</div>
+                </div>
+
+                <div class="stat-card purple">
+                    <div class="stat-header">
+                        <div class="stat-title">Letzte Nacht Schlaf</div>
+                        <div class="stat-icon">😴</div>
+                    </div>
+                    <div class="stat-value" id="overviewSleep">--</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="overviewSleepProgress" style="width: 0%; background: rgba(168, 85, 247, 0.8)"></div>
+                    </div>
+                    <div class="stat-label">Ziel: 8 Stunden</div>
+                </div>
+
+                <div class="stat-card orange">
+                    <div class="stat-header">
+                        <div class="stat-title">Trainings diese Woche</div>
+                        <div class="stat-icon">💪</div>
+                    </div>
+                    <div class="stat-value" id="overviewWorkouts">0</div>
+                    <div class="stat-label" id="overviewWorkoutsCalories">0 kcal</div>
+                </div>
+            </div>
+
+            <!-- Steps Tab -->
+            <div id="steps" class="tab-content">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Heutige Schritte</div>
+                    </div>
+                    <div class="stat-value" id="stepsToday">0</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="stepsTodayProgress" style="width: 0%; background: #3B82F6"></div>
+                    </div>
+                    <div class="stat-label">Ziel: 10.000 Schritte</div>
+                </div>
+
+                <div class="input-group">
+                    <input type="number" id="stepsInput" placeholder="Schritte eingeben" min="0">
+                    <button onclick="addSteps()">+ Hinzufügen</button>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">📊 Letzte 7 Tage</div>
+                    <div class="chart" id="stepsChart"></div>
+                </div>
+            </div>
+
+            <!-- Heart Rate Tab -->
+            <div id="heart" class="tab-content">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Aktueller Ruhepuls</div>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 4px;">
+                        <div class="stat-value" id="heartToday">--</div>
+                        <div style="font-size: 20px; opacity: 0.8;">bpm</div>
+                    </div>
+                    <div class="stat-label">Normal: 60-100 bpm | Trainiert: 40-60 bpm</div>
+                </div>
+
+                <div class="input-group">
+                    <input type="number" id="heartInput" placeholder="Puls eingeben (bpm)" min="30" max="200">
+                    <button onclick="addHeartRate()">+ Hinzufügen</button>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">📊 Wöchentlicher Durchschnitt</div>
+                    <div class="chart" id="heartChart"></div>
+                </div>
+            </div>
+
+            <!-- Sleep Tab -->
+            <div id="sleep" class="tab-content">
+                <div class="stat-card">
+                    <div class="stat-header">
+                        <div class="stat-title">Letzte Nacht</div>
+                    </div>
+                    <div style="display: flex; align-items: baseline; gap: 4px;">
+                        <div class="stat-value" id="sleepToday">--</div>
+                        <div style="font-size: 20px; opacity: 0.8;">h</div>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="sleepTodayProgress" style="width: 0%; background: #8B5CF6"></div>
+                    </div>
+                    <div class="stat-label">Ziel: 8 Stunden</div>
+                </div>
+
+                <div class="input-group">
+                    <input type="number" id="sleepInput" placeholder="Stunden (z.B. 7.5)" min="0" max="12" step="0.5">
+                    <button onclick="addSleep()">+ Hinzufügen</button>
+                </div>
+
+                <div class="chart-container">
+                    <div class="chart-title">📊 Letzte 7 Nächte</div>
+                    <div class="chart" id="sleepChart"></div>
+                </div>
+            </div>
+
+            <!-- Workouts Tab -->
+            <div id="workouts" class="tab-content">
+                <div class="input-group">
+                    <select id="workoutType" style="flex: 1; padding: 12px; background: #1f2937; border: 1px solid #374151; border-radius: 8px; color: #fff; font-size: 14px;">
+                        <option value="Laufen">🏃 Laufen</option>
+                        <option value="Gehen">🚶 Gehen</option>
+                        <option value="Radfahren">🚴 Radfahren</option>
+                        <option value="Schwimmen">🏊 Schwimmen</option>
+                        <option value="Yoga">🧘 Yoga</option>
+                        <option value="Krafttraining">💪 Krafttraining</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <input type="number" id="workoutDuration" placeholder="Dauer (Minuten)" min="1" max="480">
+                    <input type="number" id="workoutCalories" placeholder="Kalorien" min="0" max="2000" style="flex: 1;">
+                </div>
+
+                <div class="input-group" style="margin-bottom: 20px;">
+                    <button onclick="addWorkout()" style="flex: 1;">+ Training hinzufügen</button>
+                </div>
+
+                <div id="workoutsList"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-nav">
+        <button class="nav-btn active" onclick="switchTab('overview')">
+            <span>📊</span>
+            <span>Übersicht</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('steps')">
+            <span>👟</span>
+            <span>Schritte</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('heart')">
+            <span>❤️</span>
+            <span>Puls</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('sleep')">
+            <span>😴</span>
+            <span>Schlaf</span>
+        </button>
+        <button class="nav-btn" onclick="switchTab('workouts')">
+            <span>💪</span>
+            <span>Trainings</span>
+        </button>
+    </div>
+
+    <script>
+        // Data Storage
+        const app = {
+            steps: [],
+            heart: [],
+            sleep: [],
+            workouts: []
+        };
+
+        // Load from localStorage
+        function loadData() {
+            const saved = localStorage.getItem('fitnessData');
+            if (saved) {
+                Object.assign(app, JSON.parse(saved));
+            }
+        }
+
+        // Save to localStorage
+        function saveData() {
+            localStorage.setItem('fitnessData', JSON.stringify(app));
+            updateAllCharts();
+        }
+
+        // Tab Switching
+        function switchTab(tab) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(el => el.classList.remove('active'));
+
+            // Show selected tab
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+
+            // Update nav buttons
+            const navMap = { overview: 0, steps: 1, heart: 2, sleep: 3, workouts: 4 };
+            if (navMap[tab] !== undefined) {
+                document.querySelectorAll('.nav-btn')[navMap[tab]].classList.add('active');
+            }
+
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach((btn, idx) => {
+                if ((idx === 0 && tab === 'overview') ||
+                    (idx === 1 && tab === 'steps') ||
+                    (idx === 2 && tab === 'heart') ||
+                    (idx === 3 && tab === 'sleep') ||
+                    (idx === 4 && tab === 'workouts')) {
+                    btn.classList.add('active');
+                }
+            });
+
+            updateAllCharts();
+        }
+
+        // Steps Functions
+        function addSteps() {
+            const input = document.getElementById('stepsInput');
+            const steps = parseInt(input.value);
+            if (steps > 0) {
+                app.steps.push({
+                    date: new Date().toISOString().split('T')[0],
+                    value: steps
+                });
+                input.value = '';
+                saveData();
+                updateAllCharts();
+            }
+        }
+
+        // Heart Rate Functions
+        function addHeartRate() {
+            const input = document.getElementById('heartInput');
+            const heart = parseInt(input.value);
+            if (heart > 0) {
+                app.heart.push({
+                    date: new Date().toISOString().split('T')[0],
+                    value: heart
+                });
+                input.value = '';
+                saveData();
+                updateAllCharts();
+            }
+        }
+
+        // Sleep Functions
+        function addSleep() {
+            const input = document.getElementById('sleepInput');
+            const sleep = parseFloat(input.value);
+            if (sleep > 0) {
+                app.sleep.push({
+                    date: new Date().toISOString().split('T')[0],
+                    value: sleep
+                });
+                input.value = '';
+                saveData();
+                updateAllCharts();
+            }
+        }
+
+        // Workout Functions
+        function addWorkout() {
+            const type = document.getElementById('workoutType').value;
+            const duration = parseInt(document.getElementById('workoutDuration').value);
+            const calories = parseInt(document.getElementById('workoutCalories').value);
+
+            if (duration > 0 && calories > 0) {
+                app.workouts.push({
+                    date: new Date().toISOString(),
+                    type: type,
+                    duration: duration,
+                    calories: calories
+                });
+                document.getElementById('workoutDuration').value = '';
+                document.getElementById('workoutCalories').value = '';
+                saveData();
+                updateAllCharts();
+            }
+        }
+
+        // Get Today's Data
+        function getTodaySteps() {
+            const today = new Date().toISOString().split('T')[0];
+            return app.steps
+                .filter(s => s.date === today)
+                .reduce((sum, s) => sum + s.value, 0);
+        }
+
+        function getTodayHeart() {
+            const today = new Date().toISOString().split('T')[0];
+            const data = app.heart.filter(h => h.date === today);
+            return data.length > 0 ? Math.round(data[data.length - 1].value) : null;
+        }
+
+        function getTodaySleep() {
+            const today = new Date().toISOString().split('T')[0];
+            return app.sleep
+                .filter(s => s.date === today)
+                .reduce((sum, s) => sum + s.value, 0);
+        }
+
+        // Get Last 7 Days
+        function getLast7Days() {
+            const days = [];
+            for (let i = 6; i >= 0; i--) {
+                const date = new Date();
+                date.setDate(date.getDate() - i);
+                days.push(date.toISOString().split('T')[0]);
+            }
+            return days;
+        }
+
+        // Update Charts
+        function updateAllCharts() {
+            updateOverview();
+            updateStepsChart();
+            updateHeartChart();
+            updateSleepChart();
+            updateWorkoutsList();
+        }
+
+        function updateOverview() {
+            const steps = getTodaySteps();
+            const heart = getTodayHeart();
+            const sleep = getTodaySleep();
+            const workouts = app.workouts.filter(w => {
+                const date = new Date(w.date);
+                const today = new Date();
+                return date.toDateString() === today.toDateString();
+            }).length;
+
+            document.getElementById('overviewSteps').textContent = steps.toLocaleString();
+            document.getElementById('overviewStepsProgress').style.width = Math.min(steps / 100, 1) * 100 + '%';
+            document.getElementById('overviewHeart').textContent = heart || '--';
+            document.getElementById('overviewSleep').textContent = sleep.toFixed(1) + 'h';
+            document.getElementById('overviewSleepProgress').style.width = Math.min(sleep / 8, 1) * 100 + '%';
+            document.getElementById('overviewWorkouts').textContent = workouts;
+            document.getElementById('overviewWorkoutsCalories').textContent =
+                app.workouts.filter(w => {
+                    const date = new Date(w.date);
+                    const today = new Date();
+                    return date.toDateString() === today.toDateString();
+                }).reduce((sum, w) => sum + w.calories, 0) + ' kcal';
+
+            document.getElementById('stepsToday').textContent = steps.toLocaleString();
+            document.getElementById('stepsTodayProgress').style.width = Math.min(steps / 100, 1) * 100 + '%';
+            document.getElementById('heartToday').textContent = heart || '--';
+            document.getElementById('sleepToday').textContent = sleep.toFixed(1);
+            document.getElementById('sleepTodayProgress').style.width = Math.min(sleep / 8, 1) * 100 + '%';
+        }
+
+        function updateStepsChart() {
+            const container = document.getElementById('stepsChart');
+            const days = getLast7Days();
+            const max = Math.max(...days.map(d =>
+                app.steps.filter(s => s.date === d).reduce((sum, s) => sum + s.value, 0)
+            ), 10000);
+
+            container.innerHTML = days.map((day, idx) => {
+                const value = app.steps.filter(s => s.date === day).reduce((sum, s) => sum + s.value, 0);
+                const height = (value / max) * 100;
+                const dayName = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(day).getDay()];
+                return `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                        <div class="bar" style="height: calc(${height}% - 20px); background: linear-gradient(180deg, #3B82F6 0%, #1D4ED8 100%);">
+                            <div class="bar-value">${(value / 1000).toFixed(1)}k</div>
+                        </div>
+                        <div class="bar-label">${dayName}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateHeartChart() {
+            const container = document.getElementById('heartChart');
+            const days = getLast7Days();
+            const max = Math.max(...days.map(d => {
+                const data = app.heart.filter(h => h.date === d);
+                return data.length > 0 ? data.reduce((sum, h) => sum + h.value, 0) / data.length : 60;
+            }), 100);
+
+            container.innerHTML = days.map((day, idx) => {
+                const data = app.heart.filter(h => h.date === day);
+                const value = data.length > 0 ? data.reduce((sum, h) => sum + h.value, 0) / data.length : 0;
+                const height = (value / max) * 100;
+                const dayName = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(day).getDay()];
+                return `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                        <div class="bar" style="height: calc(${height}% - 20px); background: linear-gradient(180deg, #EF4444 0%, #DC2626 100%);">
+                            <div class="bar-value">${Math.round(value)}</div>
+                        </div>
+                        <div class="bar-label">${dayName}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateSleepChart() {
+            const container = document.getElementById('sleepChart');
+            const days = getLast7Days();
+            const max = 10;
+
+            container.innerHTML = days.map((day, idx) => {
+                const value = app.sleep.filter(s => s.date === day).reduce((sum, s) => sum + s.value, 0);
+                const height = (value / max) * 100;
+                const dayName = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'][new Date(day).getDay()];
+                return `
+                    <div style="flex: 1; display: flex; flex-direction: column; align-items: center;">
+                        <div class="bar" style="height: calc(${height}% - 20px); background: linear-gradient(180deg, #8B5CF6 0%, #6D28D9 100%);">
+                            <div class="bar-value">${value.toFixed(1)}</div>
+                        </div>
+                        <div class="bar-label">${dayName}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updateWorkoutsList() {
+            const container = document.getElementById('workoutsList');
+            if (app.workouts.length === 0) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">💪</div>
+                        <div class="empty-state-title">Keine Trainings</div>
+                        <p>Füge dein erstes Training oben hinzu</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = app.workouts.slice().reverse().map((w, idx) => {
+                const date = new Date(w.date);
+                const dateStr = date.toLocaleDateString('de-DE', { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+                return `
+                    <div class="workout-item">
+                        <div class="workout-header">
+                            <div class="workout-title">${w.type}</div>
+                            <div class="workout-duration">${w.duration} min</div>
+                        </div>
+                        <div class="workout-date">${dateStr}</div>
+                        <div class="workout-stats">
+                            <div class="workout-stat">
+                                <span>🔥</span>
+                                <span>${w.calories} kcal</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Initialize
+        loadData();
+        updateAllCharts();
+
+        // Auto-update on tab switch
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                updateAllCharts();
+            }
+        });
+    </script>
+</body>
+</html>
