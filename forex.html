@@ -123,6 +123,24 @@ h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
 <div class="toast" id="toast"></div>
 
 <script>
+// ===== SAFARI / iOS POLYFILLS =====
+if (typeof AbortSignal.timeout !== 'function') {
+  AbortSignal.timeout = function(ms) {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(), ms);
+    return controller.signal;
+  };
+}
+
+// Error display for debugging on mobile
+window.addEventListener('error', function(e) {
+  const errDiv = document.createElement('div');
+  errDiv.style = 'position:fixed;top:0;left:0;right:0;background:#f85149;color:#fff;padding:12px;z-index:9999;font-size:12px;text-align:left;white-space:pre-wrap;font-family:monospace';
+  errDiv.textContent = 'JS ERROR: ' + e.message + '\n' + e.filename + ':' + e.lineno;
+  document.body.appendChild(errDiv);
+  setTimeout(() => errDiv.remove(), 15000);
+});
+
 // ===== ASSETS DEFINITION =====
 const ASSETS = {
   metals: [
@@ -432,6 +450,7 @@ async function fetchAssetData(item) {
     const res = await fetch(`https://api.binance.com/api/v3/klines?symbol=${item.binanceSymbol}&interval=1h&limit=100`, {signal: AbortSignal.timeout(5000)});
     klines = await res.json();
   } catch (e) {
+    console.error('Fetch failed for', item.symbol, e);
     klines = [];
   }
 
