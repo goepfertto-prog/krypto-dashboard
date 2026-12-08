@@ -56,7 +56,7 @@ h1{font-size:1.3rem;font-weight:700;letter-spacing:-0.5px;}
 .price-value.green{color:var(--green);}
 .price-value.red{color:var(--red);}
 
-.chart-container{height:60px;margin-bottom:10px;position:relative;}
+.chart-container{height:90px;margin-bottom:10px;position:relative;}
 .sparkline{width:100%;height:100%;}
 
 .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;}
@@ -292,24 +292,75 @@ async function fetchAssetData(item) {
   return { ...item, ind, assessment };
 }
 
-function drawSparkline(canvas, closes, color) {
+function drawSparkline(canvas, closes, color, current, support, resistance) {
   const ctx = canvas.getContext('2d');
   const cssW = canvas.clientWidth || 280;
-  const cssH = canvas.clientHeight || 60;
+  const cssH = canvas.clientHeight || 80; // taller for more info
   canvas.width = cssW * window.devicePixelRatio;
   canvas.height = cssH * window.devicePixelRatio;
   ctx.scale(window.devicePixelRatio, window.devicePixelRatio);
   ctx.clearRect(0, 0, cssW, cssH);
 
   if (!closes || closes.length < 2) return;
-  const min = Math.min(...closes);
-  const max = Math.max(...closes);
+  const min = Math.min(...closes, support);
+  const max = Math.max(...closes, resistance);
   const range = max - min || 1;
 
+  // Price scale labels (min/max)
+  ctx.font = '10px sans-serif';
+  ctx.fillStyle = '#8b949e';
+  ctx.textAlign = 'left';
+  ctx.fillText(fmtPrice(max), 2, 12);
+  ctx.fillText(fmtPrice(min), 2, cssH - 2);
+
+  // Support line
+  if (support > 0) {
+    const ySup = cssH - ((support - min) / range) * (cssH - 20) - 10;
+    ctx.beginPath();
+    ctx.moveTo(0, ySup);
+    ctx.lineTo(cssW, ySup);
+    ctx.strokeStyle = 'rgba(63,185,80,0.6)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#3fb950';
+    ctx.fillText('S ' + fmtPrice(support), 2, ySup - 2);
+  }
+
+  // Resistance line
+  if (resistance > 0) {
+    const yRes = cssH - ((resistance - min) / range) * (cssH - 20) - 10;
+    ctx.beginPath();
+    ctx.moveTo(0, yRes);
+    ctx.lineTo(cssW, yRes);
+    ctx.strokeStyle = 'rgba(248,81,73,0.6)';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#f85149';
+    ctx.fillText('R ' + fmtPrice(resistance), 2, yRes - 2);
+  }
+
+  // Current price line
+  if (current > 0) {
+    const yCur = cssH - ((current - min) / range) * (cssH - 20) - 10;
+    ctx.beginPath();
+    ctx.moveTo(0, yCur);
+    ctx.lineTo(cssW, yCur);
+    ctx.strokeStyle = 'rgba(88,166,255,0.8)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#58a6ff';
+    ctx.fillText('● ' + fmtPrice(current), cssW - 80, yCur - 2);
+  }
+
+  // Price line
   ctx.beginPath();
   closes.forEach((c, i) => {
     const x = (i / (closes.length-1)) * cssW;
-    const y = cssH - ((c - min) / range) * (cssH - 10) - 5;
+    const y = cssH - ((c - min) / range) * (cssH - 20) - 10;
     if (i===0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   });
   ctx.strokeStyle = color;
@@ -357,7 +408,7 @@ function renderCard(data, rank) {
       </div>
 
       <div class="chart-container">
-        <canvas class="sparkline" data-closes='${JSON.stringify(ind.closes.slice(-40))}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}"></canvas>
+        <canvas class="sparkline" data-closes='${JSON.stringify(ind.closes.slice(-40))}' data-color="${priceColor==='green'?'#3fb950':'#f85149'}" data-current="${ind.current}" data-support="${ind.sr.support}" data-resistance="${ind.sr.resistance}"></canvas>
       </div>
 
       <div class="metrics">
@@ -421,7 +472,10 @@ function renderAll() {
   document.querySelectorAll('.sparkline').forEach(canvas => {
     try {
       const closes = JSON.parse(canvas.dataset.closes);
-      drawSparkline(canvas, closes, canvas.dataset.color);
+      const current = parseFloat(canvas.dataset.current);
+      const support = parseFloat(canvas.dataset.support);
+      const resistance = parseFloat(canvas.dataset.resistance);
+      drawSparkline(canvas, closes, canvas.dataset.color, current, support, resistance);
     } catch(e){}
   });
 }
