@@ -385,34 +385,6 @@ function calculateIndicators(klines) {
   };
 }
 
-function generateAssessment(ind) {
-  let score = 50;
-  const session = getMarketSession();
-
-  if(ind.rsi < 40) score += 20;
-  if(ind.rsi > 70) score -= 15;
-  if(ind.change24h > 0) score += 15; else score -= 10;
-
-  // Support & Resistance adjustments
-  let srText = '';
-  if (ind.sr.nearSupport) {
-    score += 12;
-    srText = ' Kurs an starker Unterstützung (Support-Bouncewahrscheinlichkeit hoch).';
-  } else if (ind.sr.nearResistance) {
-    score -= 12;
-    srText = ' Kurs an starkem Widerstand (Resistance-Rejection-Gefahr).';
-  }
-
-  score = Math.max(10, Math.min(95, Math.round(score)));
-  let direction = score >= 55 ? 'LONG' : 'SHORT';
-  let confidence = score >= 70 ? 'Hoch (82%)' : 'Moderat (68%)';
-  let text = direction === 'LONG'
-    ? `Positive Trenddynamik & Session-Aktivität (${session}).${srText}`
-    : `Abwärtsdruck & Widerstandszone (${session}).${srText}`;
-
-  return { score, direction, confidence, text, session, sr: ind.sr };
-}
-
 async function fetchAssetData(item) {
   let klines = [];
   try {
