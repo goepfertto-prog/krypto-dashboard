@@ -1,0 +1,37 @@
+name: Crypto Dashboard Update
+
+on:
+  schedule:
+    - cron: '0 */4 * * *'  # alle 4 Stunden
+  workflow_dispatch:  # manueller Auslöser
+
+jobs:
+  update-signals:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run signal export script
+        run: |
+          cd "Coin Analyse"
+          python export_trading_signals.py
+
+      - name: Commit and push changes
+        run: |
+          cd "Coin Analyse"
+          git config user.name "GitHub Actions"
+          git config user.email "github-actions@github.com"
+          git add TRADING_SIGNALS_DEZ_2026.json
+          git commit -m "Update trading signals (auto)" || echo "No changes to commit"
+          git push origin master
