@@ -315,9 +315,13 @@ function drawSparkline(canvas, closes, color, current, support, resistance) {
     ctx.fillText(text, cssW - 2, y);
   }
 
-  // Min / Max on RIGHT side
-  drawRightLabel(12, fmtPrice(max));
-  drawRightLabel(cssH - 2, fmtPrice(min));
+  // Min / Max on RIGHT side – nur anzeigen wenn sie nicht redundant sind (nicht gleich Support/Resistance)
+  if (!(resistance > 0 && Math.abs(max - resistance) / resistance < 0.0001)) {
+    drawRightLabel(12, fmtPrice(max));
+  }
+  if (!(support > 0 && Math.abs(min - support) / support < 0.0001)) {
+    drawRightLabel(cssH - 2, fmtPrice(min));
+  }
 
   // Support line & label (LEFT side)
   if (support > 0) {
