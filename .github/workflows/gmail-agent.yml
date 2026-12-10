@@ -30,8 +30,8 @@ jobs:
           GMAIL_TOKEN_PICKLE: ${{ secrets.GMAIL_TOKEN_PICKLE }}
         run: |
           mkdir -p projects/gmail_agent/gmail_monitor
-          echo "$GMAIL_CREDENTIALS_JSON" | base64 -d > projects/gmail_agent/gmail_monitor/credentials.json
-          echo "$GMAIL_TOKEN_PICKLE" | base64 -d > projects/gmail_agent/gmail_monitor/token.pickle
+          echo "$GMAIL_CREDENTIALS_JSON" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/credentials.json
+          echo "$GMAIL_TOKEN_PICKLE" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/token.pickle
 
       - name: Run Gmail Agent (check cycle)
         if: github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *'
