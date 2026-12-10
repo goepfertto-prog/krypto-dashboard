@@ -24,18 +24,15 @@ jobs:
           python -m pip install --upgrade pip
           pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client
 
-      - name: Copy Gmail credentials from repo (no base64 needed)
+      - name: Restore Gmail credentials from secrets
+        env:
+          GMAIL_CREDENTIALS_JSON: ${{ secrets.GMAIL_CREDENTIALS_JSON }}
+          GMAIL_TOKEN_PICKLE: ${{ secrets.GMAIL_TOKEN_PICKLE }}
         run: |
           mkdir -p projects/gmail_agent/gmail_monitor
-          # Credentials werden direkt aus dem git repo übernommen
-          # Falls credentials.json fehlt, wird eine temporäre Datei erzeugt, die beim ersten Lauf von gmail_monitor.py über OAuth authentifiziert werden kann
-          if [ ! -f projects/gmail_agent/gmail_monitor/credentials.json ]; then
-            echo '{"installed": {"client_id": "PLACEHOLDER_CLIENT_ID", "client_secret": "PLACEHOLDER_CLIENT_SECRET", "redirect_uris": ["http://localhost"], "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token", "auth_provider": "google", "client_id": "PLACEHOLDER_CLIENT_ID", "client_secret": "PLACEHOLDER_CLIENT_SECRET", "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token", "auth_provider": "google", "installed": true}}' > projects/gmail_agent/gmail_monitor/credentials.json
-          fi
-          # Token wird ebenfalls aus dem repo verwendet
-          if [ ! -f projects/gmail_agent/gmail_monitor/token.pickle ]; then
-            echo "Token placeholders - first run will authenticate via OAuth flow"
-          fi
+          # Robuste Base64-Decodierung: alle Whitespaces entfernen, dann decodieren
+          printf '%s' "$GMAIL_CREDENTIALS_JSON" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/credentials.json
+          printf '%s' "$GMAIL_TOKEN_PICKLE" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/token.pickle
 
       - name: Run Gmail Agent (check cycle)
         if: github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *'
