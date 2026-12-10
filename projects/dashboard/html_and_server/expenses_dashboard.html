@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Monatliches Ausgaben-Dashboard</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-card: #1e293b;
+            --border-color: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent-green: #10b981;
+            --accent-amber: #f59e0b;
+            --accent-blue: #3b82f6;
+            --accent-purple: #8b5cf6;
+            --danger: #ef4444;
+            --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-sans);
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .badge-live {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+
+        .card-title {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .card-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+        }
+
+        .card-sub {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            margin-top: 6px;
+        }
+
+        .green { color: var(--accent-green); }
+        .amber { color: var(--accent-amber); }
+        .blue { color: var(--accent-blue); }
+
+        .filters {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-btn {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            padding: 8px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+
+        .filter-btn:hover {
+            border-color: var(--text-muted);
+            color: var(--text-main);
+        }
+
+        .filter-btn.active {
+            background-color: var(--accent-blue);
+            border-color: var(--accent-blue);
+            color: white;
+        }
+
+        .table-container {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background-color: rgba(255, 255, 255, 0.02);
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.75rem;
+            letter-spacing: 0.05em;
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background-color: rgba(255, 255, 255, 0.01);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .status-badge.debited {
+            background: rgba(16, 185, 129, 0.15);
+            color: var(--accent-green);
+        }
+
+        .status-badge.pending {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--accent-amber);
+        }
+
+        .amount {
+            font-weight: 700;
+            font-family: monospace;
+            font-size: 1rem;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>
+            <span>💶</span> Monatliches Ausgaben-Dashboard
+        </h1>
+        <div class="badge-live">Live</div>
+    </header>
+
+    <div class="stats-grid">
+        <div class="card">
+            <div class="card-title">Monatsbudget Total</div>
+            <div class="card-value blue" id="stat-total">3.000,00 €</div>
+            <div class="card-sub">Gesamtes Monatsbudget</div>
+        </div>
+        <div class="card">
+            <div class="card-title">Bereits Abbgebucht</div>
+            <div class="card-value amber" id="stat-debited">0,00 €</div>
+            <div class="card-sub" id="sub-debited">0 Posten</div>
+        </div>
+        <div class="card">
+            <div class="card-title">Noch Ausstehend</div>
+            <div class="card-value" id="stat-pending" style="color: var(--accent-purple);">0,00 €</div>
+            <div class="card-sub" id="sub-pending">0 Posten</div>
+        </div>
+        <div class="card">
+            <div class="card-title">Verfügbarer Rest</div>
+            <div class="card-value green" id="stat-available">0,00 €</div>
+            <div class="card-sub">Aktueller Puffer</div>
+        </div>
+    </div>
+
+    <div class="filters">
+        <button class="filter-btn active" onclick="setFilter('all')">Alle Posten</button>
+        <button class="filter-btn" onclick="setFilter('debited')">Bereits abgebucht</button>
+        <button class="filter-btn" onclick="setFilter('pending')">Noch ausstehend</button>
+        <input type="file" id="csv-import" accept=".csv" style="margin-left:auto; padding:8px; background:var(--bg-secondary); border:1px solid var(--border-color); border-radius:8px; color:var(--text-main);" title="Bank-CSV importieren">
+    </div>
+
+    <div class="table-container">
+        <table>
+            <thead>
+                <tr>
+                    <th>Datum</th>
+                    <th>Beschreibung</th>
+                    <th>Kategorie</th>
+                    <th>Zahlungsart</th>
+                    <th>Status</th>
+                    <th style="text-align: right;">Betrag</th>
+                </tr>
+            </thead>
+            <tbody id="expense-tbody">
+                <tr><td colspan="6" class="loading">Lade Ausgaben...</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        let allExpenses = [];
+        let currentFilter = 'all';
+        const TOTAL_BUDGET = 3000.00;
+
+        async function loadExpenses() {
+            try {
+                const res = await fetch('/api/expenses');
+                const data = await res.json();
+                allExpenses = data;
+                render();
+            } catch (e) {
+                console.error(e);
+                document.getElementById('expense-tbody').innerHTML = `<tr><td colspan="6" class="loading" style="color: var(--danger);">Fehler beim Laden der Ausgaben.</td></tr>`;
+            }
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            render();
+        }
+
+        function render() {
+            let debitedSum = 0;
+            let pendingSum = 0;
+            let debitedCount = 0;
+            let pendingCount = 0;
+
+            allExpenses.forEach(item => {
+                if (item.status === 'debited') {
+                    debitedSum += item.amount;
+                    debitedCount++;
+                } else {
+                    pendingSum += item.amount;
+                    pendingCount++;
+                }
+            });
+
+            const available = TOTAL_BUDGET - debitedSum - pendingSum;
+
+            document.getElementById('stat-total').innerText = TOTAL_BUDGET.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+            document.getElementById('stat-debited').innerText = debitedSum.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+            document.getElementById('sub-debited').innerText = `${debitedCount} Posten abgebucht`;
+
+            document.getElementById('stat-pending').innerText = pendingSum.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+            document.getElementById('sub-pending').innerText = `${pendingCount} Posten offen`;
+
+            const availEl = document.getElementById('stat-available');
+            availEl.innerText = available.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+            availEl.className = `card-value ${available >= 0 ? 'green' : 'danger'}`;
+
+            const filtered = allExpenses.filter(item => {
+                if (currentFilter === 'all') return true;
+                return item.status === currentFilter;
+            });
+
+            const tbody = document.getElementById('expense-tbody');
+            if (filtered.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="loading">Keine Einträge gefunden.</td></tr>`;
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(item => {
+                const isDebited = item.status === 'debited';
+                return `
+                    <tr>
+                        <td style="white-space: nowrap; color: var(--text-muted);">${item.date}</td>
+                        <td><strong>${item.description}</strong></td>
+                        <td><span style="background: rgba(255,255,255,0.05); padding: 3px 8px; border-radius: 4px; font-size: 0.8rem;">${item.category}</span></td>
+                        <td style="color: var(--text-muted);">${item.payment_method}</td>
+                        <td>
+                            <span class="status-badge ${item.status}">
+                                ${isDebited ? '✓ Abgebucht' : '⏳ Ausstehend'}
+                            </span>
+                        </td>
+                        <td style="text-align: right;" class="amount">${item.amount.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' })}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        loadExpenses();
+
+        // CSV Import Handler
+        document.getElementById('csv-import').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const text = await file.text();
+            const lines = text.trim().split('\n');
+            if (lines.length < 2) return;
+
+            // Detect header (first line)
+            const header = lines[0].toLowerCase();
+            const hasHeader = header.includes('datum') || header.includes('date') || header.includes('beschreibung') || header.includes('betrag') || header.includes('amount');
+            const dataLines = hasHeader ? lines.slice(1) : lines;
+
+            // Parse CSV (simple, handles quoted fields)
+            const parseCSV = (line) => {
+                const result = [];
+                let current = '';
+                let inQuotes = false;
+                for (let i = 0; i < line.length; i++) {
+                    const char = line[i];
+                    if (char === '"') {
+                        inQuotes = !inQuotes;
+                    } else if (char === ',' && !inQuotes) {
+                        result.push(current.trim());
+                        current = '';
+                    } else {
+                        current += char;
+                    }
+                }
+                result.push(current.trim());
+                return result.map(v => v.replace(/^"|"$/g, ''));
+            };
+
+            // Map common bank CSV columns
+            const expenses = dataLines.map((line, idx) => {
+                const cols = parseCSV(line);
+                // Try common patterns: [Datum, Verwendungszweck, Betrag, ...] or [Date, Description, Amount, ...]
+                let date = '', description = '', amount = 0, category = 'Sonstiges', payment_method = 'Unbekannt';
+
+                // Find date column (contains . or -)
+                const dateIdx = cols.findIndex(c => /^\d{1,2}[.-]\d{1,2}[.-]\d{2,4}$/.test(c));
+                // Find amount column (contains , or . as decimal)
+                const amountIdx = cols.findIndex(c => /^-?\d+[.,]\d{2}$/.test(c) || /^-?\d{1,3}(?:\.\d{3})*[.,]\d{2}$/.test(c));
+                // Description is usually the longest text column
+                const descIdx = cols.reduce((max, c, i) => c.length > cols[max]?.length ? i : max, 0);
+
+                if (dateIdx >= 0) date = cols[dateIdx].replace(/\./g, '-');
+                if (amountIdx >= 0) amount = parseFloat(cols[amountIdx].replace('.', '').replace(',', '.'));
+                if (descIdx >= 0 && descIdx !== dateIdx && descIdx !== amountIdx) description = cols[descIdx];
+
+                // Normalize date to YYYY-MM-DD
+                if (date.match(/^\d{2}-\d{2}-\d{4}$/)) {
+                    date = date.split('-').reverse().join('-');
+                } else if (date.match(/^\d{4}-\d{2}-\d{2}$/)) {
+                    // already OK
+                } else {
+                    date = new Date().toISOString().split('T')[0];
+                }
+
+                return {
+                    id: String(Date.now() + idx),
+                    description: description || 'Unbekannt',
+                    amount: Math.abs(amount) || 0,
+                    currency: 'EUR',
+                    date: date,
+                    status: 'debited', // CSV = already booked
+                    category: category,
+                    payment_method: payment_method
+                };
+            }).filter(e => e.amount > 0);
+
+            if (expenses.length > 0) {
+                // Upload to server via POST
+                try {
+                    const csvHeader = 'Datum,Beschreibung,Betrag\n';
+                    const csvBody = expenses.map(e => `${e.date},"${e.description.replace(/"/g, '""')}",${e.amount}`).join('\n');
+                    await fetch('/api/expenses', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'text/csv' },
+                        body: csvHeader + csvBody
+                    });
+                } catch (err) {
+                    console.warn('Server upload failed:', err);
+                }
+                allExpenses = expenses;
+                render();
+                alert(`${expenses.length} Ausgaben aus CSV importiert!`);
+            } else {
+                alert('Keine gültigen Ausgaben in CSV gefunden.');
+            }
+
+            // Reset input
+            e.target.value = '';
+        });
+    </script>
+</body>
+</html>

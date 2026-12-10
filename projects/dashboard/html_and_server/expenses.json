@@ -1,0 +1,22 @@
+[
+  {
+    "id": "1",
+    "description": "Miete",
+    "amount": 1250.0,
+    "currency": "EUR",
+    "date": "01-12-2026",
+    "status": "debited",
+    "category": "Aus CSV importiert",
+    "payment_method": "CSV-Upload"
+  },
+  {
+    "id": "2",
+    "description": "Strom",
+    "amount": 185.5,
+    "currency": "EUR",
+    "date": "02-12-2026",
+    "status": "debited",
+    "category": "Aus CSV importiert",
+    "payment_method": "CSV-Upload"
+  }
+]

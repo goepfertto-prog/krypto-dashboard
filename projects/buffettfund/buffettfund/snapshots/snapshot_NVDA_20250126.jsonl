@@ -1,0 +1,20 @@
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "cash_flow", "line_item": "Free Cash Flow", "value": 60850000000, "unit": "USD"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "income", "line_item": "Revenue Growth", "value": 1.14, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "ROE", "value": 1.19, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "ROIC", "value": 0.78, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "balance_sheet", "line_item": "Debt to Equity", "value": 0.15, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "quality", "line_item": "Economic Moat", "value": "wide", "unit": "category"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "quality", "line_item": "Management Quality", "value": "excellent", "unit": "category"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "Receivables to Revenue", "value": 0.18, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "Inventory Turnover", "value": 2.8, "unit": "times"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "Goodwill to Assets", "value": 0.02, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "ratios", "line_item": "Cash Conversion Cycle", "value": 0.95, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "growth", "line_item": "TAM", "value": 1000000000000, "unit": "USD"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "income", "line_item": "R&D to Revenue", "value": 0.095, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "catalyst", "line_item": "Catalyst", "value": "Blackwell Ramp, Sovereign AI, Inference Demand", "unit": "text"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "valuation", "line_item": "Undervaluation", "value": 0.0, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "catalyst", "line_item": "Activist Potential", "value": "low", "unit": "category"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "risk", "line_item": "Volatility", "value": 0.45, "unit": "pct"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "risk", "line_item": "Beta", "value": 1.75, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "risk", "line_item": "Portfolio Correlation", "value": 0.72, "unit": "ratio"}
+{"ticker": "NVDA", "filing_date": "2025-01-26", "source": "10-K", "statement": "risk", "line_item": "VaR 95%", "value": 0.058, "unit": "pct"}

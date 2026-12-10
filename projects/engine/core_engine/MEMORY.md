@@ -1,0 +1,7 @@
+- [Projekt-Ordner aufgeräumt](MEMORY.md) — Dateien gruppiert in `docs/`, `scripts/`, `logs/`, `legacy/`, `unrelated/`, `engine_package/`
+- [Engine neu organisiert](MEMORY.md) — Engine-Module in `engine/core`, `engine/analysis`, `engine/notifiers`, `engine/tracking` verschoben
+- [Imports gefixt](MEMORY.md) — Relative Package-Imports in cli.py, engine_service.py, watchdog.py, asset_scanner.py, backtest_evaluator.py
+- [Startup-Scripts repariert](MEMORY.md) — start_engine.bat und start_watchdog.bat auf engine/core/ repointiert
+- [Doppelte Logs & Lock-Files entfernt](MEMORY.md) — engine.lock, engine_service.log, watchdog.lock, watchdog.log, trader_engine.log, signal_log.jsonl, heartbeat.json aus Root nach logs/ verschoben
+- [engine_package/ gelöscht](MEMORY.md) — Doppeltes Installationsverzeichnis entfernt
+- [Engine läuft wieder](MEMORY.md) — `python -m engine.core.cli once` scannt 52 Assets, generiert 82 Signale, liefert alle an NTFY

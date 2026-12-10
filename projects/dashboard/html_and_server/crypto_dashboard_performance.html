@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Trader Engine - Signal Performance Dashboard</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0d1117;
+            color: #e6edf3;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        h1 {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 8px;
+            color: #f0f6fc;
+        }
+        .subtitle {
+            color: #8b949e;
+            margin-bottom: 24px;
+            font-size: 0.95rem;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .stat-card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+            margin-bottom: 6px;
+        }
+        .stat-label {
+            font-size: 0.85rem;
+            color: #8b949e;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .stat-win .stat-value { color: #3fb950; }
+        .stat-loss .stat-value { color: #f85149; }
+        .stat-pending .stat-value { color: #d29922; }
+        .stat-total .stat-value { color: #58a6ff; }
+        .stat-rate .stat-value { color: #a371f7; }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 10px;
+            overflow: hidden;
+        }
+        thead {
+            background: #21262d;
+        }
+        th, td {
+            padding: 12px 16px;
+            text-align: left;
+            border-bottom: 1px solid #30363d;
+            font-size: 0.875rem;
+        }
+        th {
+            font-weight: 600;
+            color: #8b949e;
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+        tbody tr:hover {
+            background: #1f2428;
+        }
+        .direction {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .direction-long { background: rgba(63, 185, 80, 0.2); color: #3fb950; }
+        .direction-short { background: rgba(248, 81, 73, 0.2); color: #f85149; }
+        .outcome-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 3px 10px;
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+        .outcome-win { background: rgba(63, 185, 80, 0.2); color: #3fb950; }
+        .outcome-loss { background: rgba(248, 81, 73, 0.2); color: #f85149; }
+        .outcome-pending { background: rgba(210, 153, 34, 0.2); color: #d29922; }
+        .outcome-win::before { content: "✓"; }
+        .outcome-loss::before { content: "✕"; }
+        .outcome-pending::before { content: "⏳"; }
+        .price-col { font-family: 'SF Mono', 'Fira Code', monospace; font-size: 0.8rem; }
+        .confidence-bar {
+            height: 6px;
+            background: #30363d;
+            border-radius: 3px;
+            overflow: hidden;
+            width: 100%;
+            max-width: 100px;
+        }
+        .confidence-fill {
+            height: 100%;
+            border-radius: 3px;
+            transition: width 0.3s ease;
+        }
+        .confidence-high { background: #3fb950; }
+        .confidence-med { background: #d29922; }
+        .confidence-low { background: #f85149; }
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #8b949e;
+        }
+        .empty-state svg { width: 64px; height: 64px; margin-bottom: 16px; opacity: 0.5; }
+        .loading { text-align: center; padding: 40px; color: #8b949e; }
+        .spinner {
+            width: 32px; height: 32px;
+            border: 3px solid #30363d;
+            border-top-color: #58a6ff;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .by-direction {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            margin-top: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #30363d;
+        }
+        .direction-stat {
+            background: #21262d;
+            padding: 12px 20px;
+            border-radius: 8px;
+            border: 1px solid #30363d;
+        }
+        .direction-stat-label { font-size: 0.75rem; color: #8b949e; margin-bottom: 4px; }
+        .direction-stat-value { font-size: 1.25rem; font-weight: 600; }
+        .refresh-btn {
+            background: #238636;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 6px;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s;
+            margin-bottom: 16px;
+        }
+        .refresh-btn:hover { background: #2ea043; }
+        .refresh-btn:disabled { background: #30363d; color: #8b949e; cursor: not-allowed; }
+        .last-update {
+            font-size: 0.8rem;
+            color: #8b949e;
+            margin-top: 12px;
+        }
+        @media (max-width: 768px) {
+            .container { padding: 10px; }
+            th, td { padding: 8px 12px; font-size: 0.8rem; }
+            .stat-value { font-size: 2rem; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Signal Performance Dashboard</h1>
+        <p class="subtitle">Super Trader Engine — Win/Loss Tracking für TP3 & Stop-Loss</p>
+
+        <button class="refresh-btn" id="refreshBtn" onclick="loadPerformance()">🔄 Aktualisieren</button>
+
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card stat-total">
+                <div class="stat-value" id="statTotal">—</div>
+                <div class="stat-label">Total Signale</div>
+            </div>
+            <div class="stat-card stat-win">
+                <div class="stat-value" id="statWins">—</div>
+                <div class="stat-label">Gewinne (Win)</div>
+            </div>
+            <div class="stat-card stat-loss">
+                <div class="stat-value" id="statLosses">—</div>
+                <div class="stat-label">Verluste (Loss)</div>
+            </div>
+            <div class="stat-card stat-pending">
+                <div class="stat-value" id="statPending">—</div>
+                <div class="stat-label">Ausstehend</div>
+            </div>
+            <div class="stat-card stat-rate">
+                <div class="stat-value" id="statWinRate">—%</div>
+                <div class="stat-label">Win Rate</div>
+            </div>
+        </div>
+
+        <div class="by-direction" id="byDirection" style="display:none;"></div>
+
+        <table id="signalsTable">
+            <thead>
+                <tr>
+                    <th>Zeit</th>
+                    <th>Symbol</th>
+                    <th>Richtung</th>
+                    <th>Entry</th>
+                    <th>Stop Loss</th>
+                    <th>Target 3</th>
+                    <th>Confidence</th>
+                    <th>Ergebnis</th>
+                </tr>
+            </thead>
+            <tbody id="signalsBody">
+                <tr><td colspan="8" class="loading"><div class="spinner"></div>Lade Signale...</td></tr>
+            </tbody>
+        </table>
+
+        <div class="last-update" id="lastUpdate"></div>
+    </div>
+
+    <script>
+        async function loadPerformance() {
+            const btn = document.getElementById('refreshBtn');
+            const body = document.getElementById('signalsBody');
+            const lastUpdate = document.getElementById('lastUpdate');
+
+            btn.disabled = true;
+            btn.textContent = 'Lädt...';
+
+            try {
+                const res = await fetch('/api/performance');
+                const data = await res.json();
+
+                if (data.error) {
+                    body.innerHTML = `<tr><td colspan="8" class="empty-state">Fehler: ${data.error}</td></tr>`;
+                    return;
+                }
+
+                // Update stats
+                document.getElementById('statTotal').textContent = data.total;
+                document.getElementById('statWins').textContent = data.wins;
+                document.getElementById('statLosses').textContent = data.losses;
+                document.getElementById('statPending').textContent = data.pending;
+                document.getElementById('statWinRate').textContent = data.win_rate_percent.toFixed(1) + '%';
+
+                // By direction
+                const dirEl = document.getElementById('byDirection');
+                if (data.by_direction && Object.keys(data.by_direction).length) {
+                    dirEl.style.display = 'flex';
+                    dirEl.innerHTML = '';
+                    for (const [dir, count] of Object.entries(data.by_direction)) {
+                        const div = document.createElement('div');
+                        div.className = 'direction-stat';
+                        div.innerHTML = `
+                            <div class="direction-stat-label">${dir}</div>
+                            <div class="direction-stat-value">${count}</div>
+                        `;
+                        dirEl.appendChild(div);
+                    }
+                } else {
+                    dirEl.style.display = 'none';
+                }
+
+                // Table rows
+                if (data.signals && data.signals.length) {
+                    body.innerHTML = data.signals.map(s => `
+                        <tr>
+                            <td>${formatTime(s.timestamp)}</td>
+                            <td><strong>${escapeHtml(s.symbol)}</strong></td>
+                            <td><span class="direction direction-${s.direction?.toLowerCase() || 'long'}">${s.direction}</span></td>
+                            <td class="price-col">${formatPrice(s.entry)}</td>
+                            <td class="price-col">${formatPrice(s.stop_loss)}</td>
+                            <td class="price-col">${formatPrice(s.target_3)}</td>
+                            <td>
+                                <div class="confidence-bar">
+                                    <div class="confidence-fill confidence-${getConfidenceClass(s.confidence)}" style="width: ${(s.confidence || 0) * 100}%"></div>
+                                </div>
+                            </td>
+                            <td><span class="outcome-badge outcome-${s.outcome || 'pending'}">${capitalize(s.outcome || 'pending')}</span></td>
+                        </tr>
+                    `).join('');
+                } else {
+                    body.innerHTML = `<tr><td colspan="8" class="empty-state">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+                        </svg>
+                        Keine Signale gefunden
+                    </td></tr>`;
+                }
+
+                lastUpdate.textContent = `Letzte Aktualisierung: ${new Date().toLocaleTimeString('de-DE')}`;
+            } catch (err) {
+                body.innerHTML = `<tr><td colspan="8" class="empty-state">Fehler beim Laden: ${err.message}</td></tr>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = '🔄 Aktualisieren';
+            }
+        }
+
+        function formatTime(ts) {
+            if (!ts) return '—';
+            const d = new Date(ts);
+            return d.toLocaleString('de-DE', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+        function formatPrice(p) {
+            if (p === null || p === undefined) return '—';
+            return Number(p).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+        }
+        function getConfidenceClass(c) {
+            if (c >= 0.8) return 'high';
+            if (c >= 0.6) return 'med';
+            return 'low';
+        }
+        function capitalize(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+        function escapeHtml(s) { return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+        // Initial load
+        loadPerformance();
+
+        // Auto-refresh alle 30 Sekunden
+        setInterval(loadPerformance, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "cash_flow", "line_item": "Free Cash Flow", "value": 99584000000, "unit": "USD"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "income", "line_item": "Revenue Growth", "value": 0.021, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "ROE", "value": 0.162, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "ROIC", "value": 0.285, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "balance_sheet", "line_item": "Debt to Equity", "value": 0.31, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "quality", "line_item": "Economic Moat", "value": "wide", "unit": "category"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "quality", "line_item": "Management Quality", "value": "excellent", "unit": "category"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "Receivables to Revenue", "value": 0.28, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "Inventory Turnover", "value": 42.3, "unit": "times"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "Goodwill to Assets", "value": 0.03, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "ratios", "line_item": "Cash Conversion Cycle", "value": 0.92, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "growth", "line_item": "TAM", "value": 3000000000000, "unit": "USD"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "income", "line_item": "R&D to Revenue", "value": 0.078, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "catalyst", "line_item": "Catalyst", "value": "Services growth + India expansion + AI integration", "unit": "text"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "valuation", "line_item": "Undervaluation", "value": 0.15, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "catalyst", "line_item": "Activist Potential", "value": "low", "unit": "category"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "risk", "line_item": "Volatility", "value": 0.24, "unit": "pct"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "risk", "line_item": "Beta", "value": 1.18, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "risk", "line_item": "Portfolio Correlation", "value": 0.65, "unit": "ratio"}
+{"ticker": "AAPL", "filing_date": "2023-11-03", "source": "10-K", "statement": "risk", "line_item": "VaR 95%", "value": 0.032, "unit": "pct"}
