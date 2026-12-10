@@ -28,9 +28,9 @@ jobs:
         run: |
           mkdir -p projects/gmail_agent/gmail_monitor
           # Credentials werden direkt aus dem git repo übernommen
-          # Falls credentials.json fehlt, wird ein Template erzeugt
+          # Falls credentials.json fehlt, wird eine temporäre Datei erzeugt, die beim ersten Lauf von gmail_monitor.py über OAuth authentifiziert werden kann
           if [ ! -f projects/gmail_agent/gmail_monitor/credentials.json ]; then
-            echo '{"installed": {"client_id": "test", "project_id": ""}}' > projects/gmail_agent/gmail_monitor/credentials.json
+            echo '{"installed": {"client_id": "PLACEHOLDER_CLIENT_ID", "client_secret": "PLACEHOLDER_CLIENT_SECRET", "redirect_uris": ["http://localhost"], "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token", "auth_provider": "google", "client_id": "PLACEHOLDER_CLIENT_ID", "client_secret": "PLACEHOLDER_CLIENT_SECRET", "auth_uri": "https://accounts.google.com/o/oauth2/auth", "token_uri": "https://oauth2.googleapis.com/token", "auth_provider": "google", "installed": true}}' > projects/gmail_agent/gmail_monitor/credentials.json
           fi
           # Token wird ebenfalls aus dem repo verwendet
           if [ ! -f projects/gmail_agent/gmail_monitor/token.pickle ]; then
