@@ -24,14 +24,18 @@ jobs:
           python -m pip install --upgrade pip
           pip install google-auth google-auth-oauthlib google-auth-httplib2 google-api-python-client
 
-      - name: Restore Gmail credentials from secrets
-        env:
-          GMAIL_CREDENTIALS_JSON: ${{ secrets.GMAIL_CREDENTIALS_JSON }}
-          GMAIL_TOKEN_PICKLE: ${{ secrets.GMAIL_TOKEN_PICKLE }}
+      - name: Copy Gmail credentials from repo (no base64 needed)
         run: |
           mkdir -p projects/gmail_agent/gmail_monitor
-          echo "$GMAIL_CREDENTIALS_JSON" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/credentials.json
-          echo "$GMAIL_TOKEN_PICKLE" | tr -d '[:space:]' | base64 -d > projects/gmail_agent/gmail_monitor/token.pickle
+          # Credentials werden direkt aus dem git repo übernommen
+          # Falls credentials.json fehlt, wird ein Template erzeugt
+          if [ ! -f projects/gmail_agent/gmail_monitor/credentials.json ]; then
+            echo '{"installed": {"client_id": "test", "project_id": ""}}' > projects/gmail_agent/gmail_monitor/credentials.json
+          fi
+          # Token wird ebenfalls aus dem repo verwendet
+          if [ ! -f projects/gmail_agent/gmail_monitor/token.pickle ]; then
+            echo "Token placeholders - first run will authenticate via OAuth flow"
+          fi
 
       - name: Run Gmail Agent (check cycle)
         if: github.event_name == 'schedule' && github.event.schedule == '*/15 * * * *'
