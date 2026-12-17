@@ -170,3 +170,13 @@ def test_nur_fertige_kerzen():
     assert len(sg.nur_fertige_kerzen(aktie, 'STOCK', pd.Timestamp('2026-12-17 20:00', tz='UTC'))) == 1
     # Gold: 21:30 UTC = 16:30 ET -> Futures-Tag noch offen (Schluss 17:00 ET)
     assert len(sg.nur_fertige_kerzen(aktie, 'COMMODITY', pd.Timestamp('2026-12-17 21:30', tz='UTC'))) == 1
+
+
+def test_signal_ist_gueltig():
+    import signal_generator as sg
+    assert sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': 110})[0]
+    assert sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'target_3': 90})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': 90})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'target_3': 110})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': -5})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': None, 'target_3': 110})[0]

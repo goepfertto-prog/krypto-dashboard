@@ -211,8 +211,28 @@ Patterns: {pattern_str}
     return msg
 
 
+def signal_ist_gueltig(signal: dict) -> tuple:
+    """Prüfe, dass Target 3 in die Signal-Richtung zeigt (LONG: über Entry, SHORT: unter Entry)."""
+    direction = signal.get('direction', '')
+    entry = signal.get('entry')
+    target_3 = signal.get('target_3')
+    if entry is None or target_3 is None:
+        return False, "fehlendes Entry oder Target 3"
+    if entry <= 0 or target_3 <= 0:
+        return False, f"Entry oder Target 3 nicht positiv (Entry={entry}, Target3={target_3})"
+    if direction == 'LONG' and not target_3 > entry:
+        return False, f"LONG Target 3 ({target_3}) muss über Entry ({entry}) liegen"
+    if direction == 'SHORT' and not target_3 < entry:
+        return False, f"SHORT Target 3 ({target_3}) muss unter Entry ({entry}) liegen"
+    return True, ""
+
+
 def send_signal(signal: dict):
     """Send signal via NTFY or console output"""
+    ok, grund = signal_ist_gueltig(signal)
+    if not ok:
+        logger.warning(f"⛔ Signal verworfen (ungültiges Target 3): {signal.get('symbol')} {signal.get('direction')} — {grund}")
+        return
     title = f"{signal['direction']} {str(signal['symbol']).split(chr(10))[0]} @ {signal['confidence']*100:.0f}%"
 
     if notifier:
