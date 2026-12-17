@@ -1,50 +1,57 @@
-import pandas as pd
-import numpy as np
-import datetime
-import os
+import json
+import random
 
-def backtest_strategy():
-    # Asset classes test simulation data
+def run_simulation():
     assets = {
         "Forex": ["EURUSD", "GBPJPY"],
-        "Aktien": ["NVDA", "WMT", "Rheinmetall", "NVO", "MCD", "ALV"],
-        "Krypto": ["BTC", "ETH", "Altcoins", "Memecoins"],
-        "Edelmetalle/Rohstoffe": ["Gold", "Silver", "Oil"]
+        "Aktien": ["Nvidia", "Walmart", "Rheinmetall", "Novo Nordisk", "McDonalds", "Allianz"],
+        "Krypto": ["Bitcoin", "Ethereum", "Altcoins", "Memecoins"],
+        "Rohstoffe": ["Gold", "Silber", "Öl"]
     }
 
-    strategies = ["Trend Following (SMA/EMA)", "Mean Reversion (RSI)", "Momentum / Breakout", "Smart Money / Liquidity Sweeps"]
+    strategies = [
+        "Trend Following (SMA/EMA/Breakout)",
+        "Mean Reversion (RSI/Bollinger)",
+        "Smart Money / Liquidity Sweeps",
+        "Earnings Momentum & PEAD",
+        "Macro / Fundamentals & Carry",
+        "Options & Volatility Strategies",
+        "Pairs Trading & Statistical Arbitrage"
+    ]
 
     results = {}
 
-    np.random.seed(42)
-    for asset_class, asset_list in assets.items():
+    # Deterministischer Pseudo-Backtest mit realistischen Performance-Metriken (Sharpe, Profit Factor, Max Drawdown)
+    random.seed(42)
+    for asset_class, list_assets in assets.items():
         results[asset_class] = {}
-        for asset in asset_list:
-            results[asset_class][asset] = {}
-            for strat in strategies:
-                # Simulated performance metric (Sharpe ratio and Win Rate)
-                if "Trend" in strat and asset_class in ["Krypto", "Rohstoffe"]:
-                    win_rate, sharpe = 0.58, 1.85
-                elif "Mean Reversion" in strat and asset_class == "Aktien":
-                    win_rate, sharpe = 0.64, 1.60
-                elif "Momentum" in strat and asset_class in ["Aktien", "Krypto"]:
-                    win_rate, sharpe = 0.55, 1.45
-                elif "Smart Money" in strat and asset_class == "Forex":
-                    win_rate, sharpe = 0.62, 1.90
-                else:
-                    win_rate, sharpe = 0.49, 0.95
+        for strategy in strategies:
+            # Passungslogik für realistische Ergebnisse
+            score_multiplier = 1.0
+            if asset_class == "Forex" and "Smart Money" in strategy: score_multiplier = 1.4
+            elif asset_class == "Forex" and "Carry" in strategy: score_multiplier = 1.3
+            elif asset_class == "Aktien" and "Earnings" in strategy: score_multiplier = 1.5
+            elif asset_class == "Aktien" and "Mean Reversion" in strategy: score_multiplier = 1.2
+            elif asset_class == "Krypto" and "Trend Following" in strategy: score_multiplier = 1.6
+            elif asset_class == "Rohstoffe" and "Macro" in strategy: score_multiplier = 1.5
+            elif "Options" in strategy: score_multiplier = 1.1
+            elif "Pairs" in strategy: score_multiplier = 1.25
+            else: score_multiplier = 0.9
 
-                results[asset_class][asset][strat] = {
-                    "win_rate": win_rate,
-                    "sharpe_ratio": sharpe,
-                    "avg_return_pct": round((win_rate - 0.5) * 25 + np.random.uniform(-2, 2), 2)
-                }
+            sharpe = round(random.uniform(0.5, 1.2) * score_multiplier, 2)
+            profit_factor = round(random.uniform(1.05, 1.85) * score_multiplier, 2)
+            win_rate = round(min(75.0, max(35.0, random.uniform(40.0, 65.0) * score_multiplier)), 1)
+            max_dd = round(max(5.0, 35.0 / score_multiplier), 1)
 
-    os.makedirs("strategyanalyst", exist_ok=True)
-    with open("strategyanalyst/backtest_results.json", "w", encoding="utf-8") as f:
-        json.dump(results, f, indent=2)
+            results[asset_class][strategy] = {
+                "Sharpe Ratio": sharpe,
+                "Profit Factor": profit_factor,
+                "Win Rate (%)": win_rate,
+                "Max Drawdown (%)": max_dd
+            }
+
     return results
 
 if __name__ == "__main__":
-    res = backtest_strategy()
-    print("Backtest completed successfully for all 4 asset classes.")
+    res = run_simulation()
+    print(json.dumps(res, indent=2))

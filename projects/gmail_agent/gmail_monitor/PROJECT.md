@@ -1,8 +1,9 @@
 # Gmail Postfach-Agent – Projektdokumentation
 
-**Stand:** 2026-12-10  
+**Stand:** 2026-12-11  
 **Projektordner:** `C:\Users\goepf\Desktop\Omniroute-Test\gmail_monitor\`  
-**Autor:** Automatisch generiert durch Claude Code
+**Autor:** Automatisch generiert durch Claude Code  
+**Version:** 1.2 (Bugfix-Release)
 
 ---
 
@@ -226,6 +227,43 @@ MIT – freie Nutzung, Anpassung, Weitergabe.
 |-------|---------|----------|
 | 2026-12-09 | 1.0 | Initiale Erstellung: Gmail API, OAuth, Label-Matching, Zusammenfassung |
 | 2026-12-10 | 1.1 | Regeln angepasst: UNREAD bleibt, nur eigene Labels, Archivierung nur bei gelesen+Label, Synonym-Gruppen, Betrag/Datum-Erkennung, PROJECT.md |
+| 2026-12-11 | 1.2 | **Bugfix-Release (systematische Debugging-Session)**<br/>- `_sender_display()` fehlte → `AttributeError` in `generate_daily_summary()`<br/>- Loop-Variable `x` vs `m` in `generate_daily_summary()` → `NameError`<br/>- `internal_date * 1000` doppelte Umrechnung → falsche Datumsanzeige<br/>- `date`-Objekte in `deadlines` nicht JSON-serialisierbar → State-Speicherfehler<br/>- `_labels_cache` / `_labels_fetched_at` nicht in `__init__` initialisiert<br/>- `_record_daily_emails()` gab `None` statt E-Mail-Liste zurück |
+
+---
+
+## 13b. Debugging-Bericht (2026-12-11)
+
+**Anlass:** Agent stürzte bei `python gmail_monitor.py --once` mit mehreren Fehlern ab.
+
+**Methode:** Systematic Debugging (Superpowers-Skill) – Phase 1 Root Cause → Phase 2 Pattern → Phase 3/4 Fix & Verify.
+
+**Gefundene Bugs & Fixes:**
+
+1. **`_sender_display` fehlte** (Zeile 454 → 471)  
+   `generate_daily_summary()` rief eine nicht existierende Methode auf.  
+   *Fix:* Neue Methode `_sender_display(email)` extrahiert Anzeigenamen aus `"Name <email>"` Format.
+
+2. **Falsche Loop-Variable** (Zeile 480)  
+   `for m in sorted(...): when = datetime.fromtimestamp(x['internal_date'])` – Variable heißt `m`, nicht `x`.  
+   *Fix:* Auf `m['internal_date']` korrigiert.
+
+3. **Doppelte Millisekunden-Umrechnung**  
+   `_parse()` speichert `internalDate / 1000.0` (Sekunden), Summary rechnete `* 1000` → Faktor 1000-Fehler.  
+   *Fix:* Direkte Nutzung von `internal_date` (bereits Sekunden).
+
+4. **`date`-Objekte im State**  
+   `find_dates()` lieferte Python-`date`-Objekte → JSON-Serialisierung in `monitor_state.json` schlug fehl.  
+   *Fix:* `deadlines` Liste konvertiert zu ISO-Strings (`d.isoformat()`).
+
+5. **Uninitialisierte Cache-Attribute**  
+   `_labels_cache`, `_labels_fetched_at` wurden in `__init__` nicht gesetzt → latenter `AttributeError`.  
+   *Fix:* Initialisierung mit `None` in `__init__`.
+
+6. **`_record_daily_emails` Rückgabe**  
+   Methode gab `None` zurück, wurde aber als `pending` für Summary genutzt.  
+   *Fix:* Rückgabe `self.state['daily_emails']`.
+
+**Verifikation:** Alle Fixes lokal getestet – `gmail_monitor.py --once` läuft fehlerfrei durch (Auth, Label-Abruf, Inbox-Check, Archivierung, Zusammenfassung). Syntax OK, State-JSON valid.
 
 ---
 

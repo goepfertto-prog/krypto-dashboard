@@ -40,25 +40,25 @@ class MultiAssetScanner:
 
         # Extended Altcoin list (mid-cap + large-cap altcoins beyond top 30)
         self.altcoin_pairs = [
-            # Top 30 already in get_crypto_pairs, extend with mid-caps
+            # Extended Altcoin List
             'RENDER', 'FET', 'INJ', 'TIA', 'OP', 'ARB', 'DOT', 'AVAX', 'NEAR',
             'AAVE', 'UNI', 'LDO', 'LINK', 'LTC', 'BCH', 'XTZ', 'DOGE', 'SHIB',
             'BONK', 'WIF', 'PEPE', 'FLOKI', 'BOME', 'WEN', 'TURBO', 'MYRO',
-            'SOL', 'MATIC', 'APT', 'ATOM', 'GMT', 'RENDER', 'RNDR',
-            # Additional promising altcoins
+            'SOL', 'MATIC', 'APT', 'ATOM', 'GMT', 'RNDR',
             'SEI', 'SUI', 'ARPA', 'OCEAN', 'NTN', 'RLC', 'STORJ', 'VET', 'QTUM',
             'XLM', 'XRP', 'HBAR', 'FLOW', 'ENJ', 'CHZ', 'RLY', 'PENDLE',
             'GALA', 'MASK', '1INCH', 'AEVO', 'GNO', 'SNX', 'COMP', 'MKR',
+            'ETHFI', 'STRK', 'W', 'JUP', 'ONDO', 'PYTH', 'JTO', 'TNSR', 'SAGA',
+            'ENA', 'WORMHOLE', 'IO', 'ZK', 'ZRO', 'LISTA', 'NOT', 'DOGS',
+            'TON', 'KAS', 'TAO', 'TRX', 'ADA', 'XMR', 'DASH', 'ZEC', 'EOS',
+            'FIL', 'ICP', 'THETA', 'AXS', 'SAND', 'MANA', 'EGLD', 'KLAY',
+            'FTM', 'NEO', 'IOTA', 'WAVES', 'ZIL', 'ONE', 'VTHO', 'CELO', 'KAVA'
         ]
 
         # Memecoin list (Binance symbols where available, plus Solana/other chains)
         self.memecoin_pairs = [
-            # Binance-listed meme tokens
             'PEPE', 'SHIB', 'FLOKI', 'BONK', 'WIF', 'BOME', 'MYRO', 'TURBO',
-            'DOGE', 'PEPE', 'WIF',
-            # Solana memecoins (via Universal Data Fetcher/yfinance proxies)
-            'POPCAT', 'SLERF', 'BONK', 'WIF', 'MYRO', 'BOME',
-            # Additional meme tokens
+            'DOGE', 'POPCAT', 'SLERF', 'WEN', 'MEME', 'ORDI', 'SATS'
         ]
 
     # ============ CRYPTOCURRENCY (BINANCE) ============
@@ -122,6 +122,35 @@ class MultiAssetScanner:
             df['timeframe'] = timeframe
             df['asset_class'] = 'CRYPTO'
             return df.sort_values('timestamp').reset_index(drop=True)
+        except Exception as e:
+            # Binance sperrt US-Server (z. B. GitHub Actions) -> Tageskerzen von Yahoo
+            logger.warning(f"Binance nicht erreichbar für {symbol} ({type(e).__name__}), nutze Yahoo")
+            return self._fetch_crypto_yahoo(symbol, timeframe, limit)
+
+    def _fetch_crypto_yahoo(self, symbol: str, timeframe: str, limit: int) -> pd.DataFrame:
+        """Fallback: Yahoo Finance (BTC/USDT -> BTC-USD). Nur Tageskerzen sind verlässlich."""
+        # Yahoo-Kürzel kollidieren teils mit anderen Coins; per Preisabgleich mit Binance geprüft (17.12.2026).
+        # None = bei Yahoo kein passender Kurs -> lieber auslassen als falsches Signal.
+        yahoo_ids = {'ARB': 'ARB11841-USD', 'UNI': 'UNI7083-USD', 'PEPE': 'PEPE24478-USD',
+                     'SUI': 'SUI20947-USD', 'APT': 'APT21794-USD', 'GRT': 'GRT6719-USD',
+                     'GMX': 'GMX11857-USD', 'MATIC': None, 'MKR': None, 'LIDO': None}
+        base = symbol.split('/')[0]
+        ticker = yahoo_ids.get(base, base + '-USD')
+        if ticker is None:
+            return pd.DataFrame()
+        try:
+            import yfinance as yf
+            df = yf.download(ticker, period=f"{int(limit * 1.5)}d",
+                             interval='1d' if timeframe == '1d' else timeframe,
+                             progress=False, auto_adjust=False)
+            if df is None or df.empty:
+                return pd.DataFrame()
+            if isinstance(df.columns, pd.MultiIndex):
+                df.columns = [c[0] for c in df.columns]
+            df = df.rename(columns=str.lower).reset_index()
+            df = df.rename(columns={df.columns[0]: 'timestamp'})[['timestamp', 'open', 'high', 'low', 'close', 'volume']]
+            df['symbol'], df['timeframe'], df['asset_class'] = symbol, timeframe, 'CRYPTO'
+            return df.tail(limit).reset_index(drop=True)
         except Exception as e:
             logger.error(f"Error fetching crypto OHLCV for {symbol} {timeframe}: {e}")
             return pd.DataFrame()
@@ -194,12 +223,14 @@ class MultiAssetScanner:
         return [
             ('XAUUSD', 'GC=F'),  # Gold
             ('XAGUSD', 'SI=F'),  # Silver
+            ('WTI', 'CL=F'),  # WTI Crude
+            ('Brent', 'BZ=F'),  # Brent Crude
         ]
 
     def fetch_commodity_data(self, commodity_name: str, commodity_symbol: str) -> pd.DataFrame:
         """Fetch commodity data from Yahoo Finance"""
         try:
-            df = self.data_fetcher.get_commodity_data(commodity_symbol, period="1y", interval="1d")
+            df = self.data_fetcher.get_commodity_data(commodity_symbol, period="2y", interval="1d")  # Trend braucht >255 Tage
             if not df.empty:
                 df['asset_class'] = 'COMMODITY'
             return df
@@ -213,8 +244,8 @@ class MultiAssetScanner:
         """Get all assets to scan"""
         commodities_list = [name for name, _ in self.get_commodities()]
         return {
-            'CRYPTO': self.get_crypto_pairs(limit=30),
-            'STOCK': self.get_top_stocks(limit=15),
+            'CRYPTO': self.get_crypto_pairs(limit=50),
+            'STOCK': self.get_top_stocks(limit=25),
             'FOREX': [f"{f[0]}/{f[1]}" for f in self.get_major_forex_pairs()],
             'COMMODITY': commodities_list
         }

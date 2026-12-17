@@ -173,6 +173,8 @@ class GmailPostfachAgent:
         self.service = None
         self.stop_event = Event()
         self.state = self._load_state()
+        self._labels_cache = None
+        self._labels_fetched_at = None
 
     def _load_state(self):
         state = {}
@@ -417,7 +419,7 @@ class GmailPostfachAgent:
             'is_subscription': bool(sub_kw),
             'subscription_hit': sub_kw,
             'amounts': find_amounts(text),
-            'deadlines': find_dates(text),
+            'deadlines': [d.isoformat() if hasattr(d, 'isoformat') else str(d) for d in find_dates(text)],
         }
 
     def _group_by_sender(self, emails):
@@ -433,6 +435,21 @@ class GmailPostfachAgent:
             reverse=True,
         )
         return sorted_senders
+
+    def _sender_display(self, email):
+        """Extract a clean display name from sender field."""
+        sender = email.get('sender', '')
+        # Try to extract name from "Name <email>" format
+        match = re.search(r'^([^<]+)\s*<', sender)
+        if match:
+            name = match.group(1).strip().strip('"\'')
+            if name:
+                return name
+        # Fallback: use email address before @
+        sender_addr = email.get('sender_addr', '')
+        if '@' in sender_addr:
+            return sender_addr.split('@')[0]
+        return sender_addr or 'Unbekannt'
 
     def generate_daily_summary(self, emails=None):
         if emails is None:
@@ -460,7 +477,7 @@ class GmailPostfachAgent:
             tag_str = f"  [{', '.join(tags)}]" if tags else ''
             summary_lines.append(f"\n{display} <{sender_addr}> - {len(mails)} Mail(s){tag_str}")
             for m in sorted(mails, key=lambda x: x['internal_date'], reverse=True):
-                when = datetime.fromtimestamp(x['internal_date'] * 1000)
+                when = datetime.fromtimestamp(m['internal_date'])
                 date_part = when.strftime('%d.%m.%Y')
                 subject = m['subject'][:80]
                 summary_lines.append(f"  • {subject}")
@@ -501,6 +518,7 @@ class GmailPostfachAgent:
         self.state['daily_emails'].extend(emails)
         if len(self.state['daily_emails']) > 500:
             self.state['daily_emails'] = self.state['daily_emails'][-500:]
+        return self.state['daily_emails']
 
     def check_emails(self):
         """Return the list of emails currently in the inbox (unprocessed)."""

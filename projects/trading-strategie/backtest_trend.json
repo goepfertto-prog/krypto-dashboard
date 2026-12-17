@@ -1,0 +1,94 @@
+[
+ {
+  "gruppe": "FOREX",
+  "in_sample": {
+   "n": 143,
+   "win_rate": 32.9,
+   "profit_factor": 1.03,
+   "expectancy_r": 0.018,
+   "sharpe": 0.17,
+   "max_dd_r": 12.53,
+   "avg_rr": 2.1
+  },
+  "out_of_sample": {
+   "n": 107,
+   "win_rate": 29.9,
+   "profit_factor": 0.6,
+   "expectancy_r": -0.279,
+   "sharpe": -3.68,
+   "max_dd_r": 31.11,
+   "avg_rr": 1.41
+  },
+  "avg_pct_in": -0.224,
+  "avg_pct_oos": -0.455
+ },
+ {
+  "gruppe": "GOLD",
+  "in_sample": {
+   "n": 30,
+   "win_rate": 50.0,
+   "profit_factor": 1.9,
+   "expectancy_r": 0.465,
+   "sharpe": 4.7,
+   "max_dd_r": 5.1,
+   "avg_rr": 1.9
+  },
+  "out_of_sample": {
+   "n": 23,
+   "win_rate": 52.2,
+   "profit_factor": 1.99,
+   "expectancy_r": 0.483,
+   "sharpe": 4.91,
+   "max_dd_r": 2.06,
+   "avg_rr": 1.83
+  },
+  "avg_pct_in": 0.716,
+  "avg_pct_oos": 1.24
+ },
+ {
+  "gruppe": "SILBER",
+  "in_sample": {
+   "n": 37,
+   "win_rate": 37.8,
+   "profit_factor": 1.33,
+   "expectancy_r": 0.21,
+   "sharpe": 1.92,
+   "max_dd_r": 8.53,
+   "avg_rr": 2.19
+  },
+  "out_of_sample": {
+   "n": 28,
+   "win_rate": 46.4,
+   "profit_factor": 2.28,
+   "expectancy_r": 0.693,
+   "sharpe": 4.62,
+   "max_dd_r": 8.12,
+   "avg_rr": 2.63
+  },
+  "avg_pct_in": 0.006,
+  "avg_pct_oos": 1.961
+ },
+ {
+  "gruppe": "CRYPTO",
+  "in_sample": {
+   "n": 290,
+   "win_rate": 44.8,
+   "profit_factor": 1.52,
+   "expectancy_r": 0.285,
+   "sharpe": 3.11,
+   "max_dd_r": 11.12,
+   "avg_rr": 1.86
+  },
+  "out_of_sample": {
+   "n": 198,
+   "win_rate": 45.5,
+   "profit_factor": 1.49,
+   "expectancy_r": 0.266,
+   "sharpe": 2.96,
+   "max_dd_r": 12.32,
+   "avg_rr": 1.79
+  },
+  "avg_pct_in": 2.536,
+  "avg_pct_oos": 1.582
+ }
+]

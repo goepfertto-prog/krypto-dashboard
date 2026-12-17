@@ -47,7 +47,7 @@ class LiveTradingEngine:
     """
 
     def __init__(self, telegram_token: str = None, telegram_chat_id: str = None,
-                 ntfy_channel: str = None, scan_interval: int = 900, min_confidence: float = 0.75):
+                 ntfy_channel: str = None, scan_interval: int = 900, min_confidence: float = 0.82):
         """
         Initialize live trading engine
 
@@ -60,7 +60,7 @@ class LiveTradingEngine:
         """
         self.scanner = MultiAssetScanner()
         self.recognizer = PatternRecognizer()
-        self.consensus = SignalConsensus(min_confidence=min_confidence, min_votes=1)
+        self.consensus = SignalConsensus(min_confidence=min_confidence, min_votes=2)
 
         # Telegram setup
         telegram_enabled = telegram_token and telegram_chat_id
@@ -400,8 +400,8 @@ def main():
     parser.add_argument(
         '--confidence',
         type=float,
-        default=0.75,
-        help='Minimum confidence threshold (default 0.75)'
+        default=0.82,
+        help='Minimum confidence threshold (default 0.82)'
     )
 
     args = parser.parse_args()

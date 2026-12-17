@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shopping & Bonus-Tracker</title>
+    <style>
+        :root {
+            --bg-main: #0f172a;
+            --bg-card: #1e293b;
+            --bg-input: #334155;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --success: #22c55e;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #475569;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+        body { background: var(--bg-main); color: var(--text-main); padding: 20px; line-height: 1.5; }
+        .container { max-width: 900px; margin: 0 auto; }
+        h1 { font-size: 1.8rem; margin-bottom: 8px; color: var(--accent); }
+        p.subtitle { color: var(--text-muted); margin-bottom: 24px; }
+        .card { background: var(--bg-card); border-radius: 12px; padding: 20px; margin-bottom: 20px; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); border: 1px solid var(--border); }
+        h2 { font-size: 1.2rem; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+        .form-grid { display: grid; grid-template-columns: 1fr auto; gap: 12px; margin-bottom: 12px; }
+        @media(max-width: 600px) { .form-grid { grid-template-columns: 1fr; } }
+        input, select { width: 100%; padding: 10px 14px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 8px; color: var(--text-main); font-size: 1rem; }
+        input:focus, select:focus { outline: none; border-color: var(--accent); }
+        button { background: var(--accent); color: #0f172a; border: none; padding: 10px 18px; border-radius: 8px; font-weight: 600; cursor: pointer; transition: background 0.2s; }
+        button:hover { background: var(--accent-hover); }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.95rem; }
+        th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+        th { color: var(--text-muted); font-weight: 600; }
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 0.8rem; font-weight: 600; }
+        .badge-pending { background: rgba(245, 158, 11, 0.2); color: var(--warning); border: 1px solid var(--warning); }
+        .badge-credited { background: rgba(34, 197, 94, 0.2); color: var(--success); border: 1px solid var(--success); }
+        .results-box { margin-top: 15px; display: grid; gap: 10px; }
+        .result-item { background: var(--bg-input); padding: 14px; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; border-left: 4px solid var(--accent); gap: 15px; }
+        .result-item.best { border-left-color: var(--success); }
+        .actions { display: flex; gap: 6px; }
+        .btn-sm { padding: 6px 12px; font-size: 0.85rem; background: var(--success); color: #fff; }
+        .btn-sm:hover { background: #16a34a; }
+        .btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--danger); border: 1px solid var(--danger); }
+        .btn-danger:hover { background: rgba(239, 68, 68, 0.4); }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🛍️ Shopping & Bonus-Tracker</h1>
+        <p class="subtitle">Finde den besten Preis & Maximiere Meilen/Punkte mit Direktübernahme in den Tracker.</p>
+
+        <!-- 1. Preissuche & Bonus -->
+        <div class="card">
+            <h2>🔍 Produkt-Preissuche & Bonus-Vergleich</h2>
+            <div class="form-grid">
+                <input type="text" id="productInput" placeholder="Produktname (z.B. iPhone 16 Pro, Nike Air Max)..." onkeypress="if(event.key==='Enter') searchProduct()">
+                <button onclick="searchProduct()">Preise vergleichen</button>
+            </div>
+            <div id="searchResults" class="results-box"></div>
+        </div>
+
+        <!-- 2. Bestell-Tracker -->
+        <div class="card">
+            <h2>📦 Meine Bestellungen & Bonus-Tracker</h2>
+            <div style="overflow-x: auto; margin-top: 5px;">
+                <table id="ordersTable">
+                    <thead>
+                        <tr>
+                            <th>Datum</th>
+                            <th>Produkt</th>
+                            <th>Händler</th>
+                            <th>Preis</th>
+                            <th>Bonus / Cashback</th>
+                            <th>Status</th>
+                            <th>Aktion</th>
+                        </tr>
+                    </thead>
+                    <tbody id="ordersBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Demo-Datenbank für Produktsuche (Simulation realer Händler & Cashback)
+        const mockDatabase = {
+            "iphone": [
+                { shop: "Amazon", price: 1049.00, bonus: "Shoop 1% Cashback", bestPrice: true },
+                { shop: "MediaMarkt", price: 1055.00, bonus: "Payback 2-fach (ca. 21 Pkt)", bestBonus: true },
+                { shop: "Cyberport", price: 1069.00, bonus: "Miles & More 3 Meilen/€" }
+            ],
+            "nike": [
+                { shop: "Nike Online Store", price: 119.99, bonus: "Shoop 5% Cashback", bestPrice: true, bestBonus: true },
+                { shop: "About You", price: 129.99, bonus: "Payback 4x Punkte" },
+                { shop: "Foot Locker", price: 135.00, bonus: "Miles & More 2 Meilen/€" }
+            ],
+            "airpods": [
+                { shop: "Amazon", price: 229.00, bonus: "Shoop 1.5% Cashback", bestPrice: true },
+                { shop: "Saturn", price: 235.00, bonus: "Payback 3x Punkte", bestBonus: true },
+                { shop: "Lufthansa WorldShop", price: 249.00, bonus: "Miles & More 5 Meilen/€" }
+            ]
+        };
+
+        let orders = JSON.parse(localStorage.getItem('shopping_orders') || '[]');
+
+        function searchProduct() {
+            const query = document.getElementById('productInput').value.toLowerCase().trim();
+            const resultsContainer = document.getElementById('searchResults');
+            resultsContainer.innerHTML = '';
+
+            if (!query) {
+                resultsContainer.innerHTML = '<p style="color:var(--text-muted)">Bitte gib einen Suchbegriff ein (z.B. iphone, nike, airpods).</p>';
+                return;
+            }
+
+            let foundKey = Object.keys(mockDatabase).find(k => query.includes(k));
+            let items = foundKey ? mockDatabase[foundKey] : [
+                { shop: "Idealo Bestpreis", price: 89.99, bonus: "Shoop 2% Cashback", bestPrice: true },
+                { shop: "Partner Shop", price: 92.50, bonus: "Payback 5x Punkte", bestBonus: true },
+                { shop: "Miles & More Shop", price: 99.00, bonus: "4 Meilen pro Euro" }
+            ];
+
+            // Großgeschriebener Produktname für den Tracker
+            const displayProduct = document.getElementById('productInput').value.trim();
+
+            items.forEach((item) => {
+                const div = document.createElement('div');
+                div.className = `result-item ${item.bestPrice ? 'best' : ''}`;
+                div.innerHTML = `
+                    <div>
+                        <strong>${item.shop}</strong> — <span style="font-size:1.1rem; color:var(--success); font-weight:bold;">${item.price.toFixed(2)} €</span>
+                        <div style="font-size:0.85rem; color:var(--text-muted);">🎁 ${item.bonus} ${item.bestPrice ? '• <span style="color:var(--success)">Günstigster Preis</span>' : ''}</div>
+                    </div>
+                    <button class="btn-sm" onclick="trackOrder('${displayProduct}', '${item.shop}', ${item.price}, '${item.bonus}')">🛒 Hier bestellt (übernehmen)</button>
+                `;
+                resultsContainer.appendChild(div);
+            });
+        }
+
+        function trackOrder(product, shop, price, bonus) {
+            const newOrder = {
+                id: Date.now(),
+                date: new Date().toLocaleDateString('de-DE'),
+                product,
+                shop,
+                price,
+                bonus: bonus || 'Kein Bonus',
+                status: 'Ausstehend'
+            };
+
+            orders.push(newOrder);
+            saveAndRenderOrders();
+
+            // Visuelles Feedback
+            alert(`Bestellung bei ${shop} für "${product}" erfolgreich in den Bonus-Tracker übernommen!`);
+            window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
+        }
+
+        function toggleStatus(id) {
+            const ord = orders.find(o => o.id === id);
+            if (ord) {
+                ord.status = ord.status === 'Ausstehend' ? 'Gutgeschrieben' : 'Ausstehend';
+                saveAndRenderOrders();
+            }
+        }
+
+        function deleteOrder(id) {
+            orders = orders.filter(o => o.id !== id);
+            saveAndRenderOrders();
+        }
+
+        function saveAndRenderOrders() {
+            localStorage.setItem('shopping_orders', JSON.stringify(orders));
+            const tbody = document.getElementById('ordersBody');
+            tbody.innerHTML = '';
+
+            if (orders.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--text-muted);">Noch keine Bestellungen im Tracker. Wähle einfach bei den Suchergebnissen "Hier bestellt".</td></tr>';
+                return;
+            }
+
+            orders.forEach(o => {
+                const tr = document.createElement('tr');
+                const isCredited = o.status === 'Gutgeschrieben';
+                tr.innerHTML = `
+                    <td>${o.date}</td>
+                    <td><strong>${o.product}</strong></td>
+                    <td>${o.shop}</td>
+                    <td>${o.price.toFixed(2)} €</td>
+                    <td>${o.bonus}</td>
+                    <td><span class="badge ${isCredited ? 'badge-credited' : 'badge-pending'}">${o.status}</span></td>
+                    <td class="actions">
+                        <button class="btn-sm" style="background:var(--accent); color:#0f172a;" onclick="toggleStatus(${o.id})">${isCredited ? 'Widerrufen' : 'Gutgeschrieben'}</button>
+                        <button class="btn-sm btn-danger" onclick="deleteOrder(${o.id})">Löschen</button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Initial render
+        saveAndRenderOrders();
+    </script>
+</body>
+</html>

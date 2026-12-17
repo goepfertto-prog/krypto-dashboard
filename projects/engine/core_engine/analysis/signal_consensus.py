@@ -14,10 +14,10 @@ class SignalConsensus:
     - High quality signals only (80%+ confidence minimum)
     """
 
-    def __init__(self, min_confidence: float = 0.75, min_votes: int = 1, risk_percent: float = 2.0, reward_ratio: float = 2.5):
+    def __init__(self, min_confidence: float = 0.82, min_votes: int = 2, risk_percent: float = 2.0, reward_ratio: float = 2.5):
         """
-        min_confidence: Minimum individual pattern confidence (80%)
-        min_votes: Minimum patterns that must vote for same direction (lowered to 1 for reversal patterns)
+        min_confidence: Minimum individual pattern confidence (82%)
+        min_votes: Minimum patterns that must vote for same direction (minimum 2 for consensus)
         risk_percent: % of account to risk per trade
         reward_ratio: target profit / stop loss distance (minimum 2.5)
         """

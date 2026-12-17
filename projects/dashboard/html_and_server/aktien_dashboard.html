@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Aktien-Dashboard – Portfolio & Weltmarkt (Live)</title>
+<style>
+/* Nachtschicht Step 6: Modernes dunkles Design (Finanz-App) – Standard: dunkel,
+   Hell-Modus per Schalter (data-theme="light"). Farbpalette: Tiefenblau #0A0E14,
+   mit Cyan-Violett-Akzent. Schriften: Space Grotesk (Titel) + Inter (Text) */
+:root{
+  color-scheme:dark;
+  --bg:#0A0E14; --bg2:#0D121C; --surface:#141A26; --surface2:#1A2233;
+  --ink:#E8EDF5; --ink2:#8A94A8; --accent:#3B82F6; --accent2:#8B5CF6;
+  --grid:#1E2738; --line:rgba(232,237,245,.10);
+  --good:#10B981; --bad:#EF4444; --warn:#F59E0B;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600; --s5:#ee7fac; --s6:#008a17; --s7:#6a4ce2; --s8:#ec4647;
+  --shadow:0 8px 32px rgba(0,0,0,.35);
+  --grad:linear-gradient(135deg,var(--accent),var(--accent2));
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#F2F5FA; --bg2:#E8EDF5; --surface:#FFFFFF; --surface2:#F7F9FC;
+  --ink:#0E1420; --ink2:#5A6577; --accent:#0E7FD1; --accent2:#6351E8;
+  --grid:#D9E1ED; --line:rgba(14,20,32,.10);
+  --good:#0A9E63; --bad:#D93041; --warn:#9E7300;
+  --s1:#0E7FD1; --s2:#E06B0A; --s3:#0A9E63; --s4:#C18D00; --s5:#D63384; --s6:#0E7A1E; --s7:#6351E8; --s8:#D93041;
+  --shadow:0 8px 32px rgba(14,20,32,.09);
+}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,var(--bg2),var(--bg) 280px);color:var(--ink);
+  font-family:"Inter","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased}
+.mono,td.num,th.num{font-family:"JetBrains Mono","IBM Plex Mono",Consolas,monospace;font-variant-numeric:tabular-nums}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.bar{max-width:1240px;margin:0 auto;padding:12px 20px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.brand{font-family:"Space Grotesk","Inter",sans-serif;font-weight:700;font-size:19px;letter-spacing:-.02em;
+  background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--good);box-shadow:0 0 10px var(--good);display:inline-block}
+.live-dot.pulse{animation:p 1.6s infinite}
+@keyframes p{0%,100%{opacity:1}50%{opacity:.25}}
+nav{display:flex;gap:4px;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+nav button{border:0;background:transparent;color:var(--ink2);border-radius:999px;
+  padding:6px 14px;cursor:pointer;font:inherit;font-size:13.5px;font-weight:550;transition:all .18s}
+nav button:hover{color:var(--ink)}
+nav button[aria-selected="true"]{background:var(--grad);color:#fff;box-shadow:0 4px 14px rgba(79,209,232,.35)}
+.spacer{flex:1}
+.small{font-size:12.5px;color:var(--ink2)}
+main{max-width:1240px;margin:0 auto;padding:24px 20px 60px}
+section[hidden]{display:none}
+h1{font-family:"Space Grotesk","Inter",sans-serif;font-size:30px;font-weight:700;letter-spacing:-.02em;margin:.2em 0 .1em}
+h2{font-family:"Space Grotesk","Inter",sans-serif;font-size:20px;margin:1.4em 0 .5em;color:var(--ink)}
+h3{font-size:15.5px;font-weight:650;margin:0 0 .7em}
+.serif{font-family:inherit}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(175px,1fr));gap:12px;margin:16px 0}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:var(--grad);opacity:.85}
+.kpi .v{font-family:"Space Grotesk","Inter",sans-serif;font-size:25px;font-weight:700;letter-spacing:-.02em}
+.kpi .l{color:var(--ink2);font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.08em}
+.up{color:var(--good)} .down{color:var(--bad)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:18px 20px;margin:14px 0;box-shadow:var(--shadow)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:13.5px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--grid);text-align:left;vertical-align:top}
+th{cursor:pointer;user-select:none;color:var(--ink2);font-size:11.5px;font-weight:650;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;background:var(--surface2)}
+td.num,th.num{text-align:right}
+tbody tr:hover td{background:color-mix(in srgb,var(--accent) 6%, transparent)}
+.chip{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line);background:var(--surface2)}
+.chip.buy{color:var(--good);border-color:color-mix(in srgb,var(--good) 55%,transparent);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.chip.sell{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 55%,transparent);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.chip.part{color:var(--warn);border-color:color-mix(in srgb,var(--warn) 55%,transparent);background:color-mix(in srgb,var(--warn) 12%,transparent)}
+.scroll{overflow-x:auto}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--ink2);margin:4px 0 8px}
+.legend .sw{width:12px;height:12px;border-radius:3px;display:inline-block;vertical-align:-1px;margin-right:5px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+input[type="search"],select{background:var(--surface);color:var(--ink);border:1px solid var(--line);
+  border-radius:10px;padding:8px 12px;font:inherit;font-size:14px}
+input[type="search"]:focus,select:focus{outline:2px solid color-mix(in srgb,var(--accent) 60%,transparent);outline-offset:1px}
+.chain{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 16px;
+  font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;white-space:pre-wrap;word-break:break-word}
+.trend-detail{border:1px solid var(--line);border-radius:14px;padding:16px 18px;margin:14px 0;background:var(--surface2)}
+.trend-detail h3{margin-top:0;margin-bottom:6px}
+.trend-detail[hidden]{display:none}
+.depot-note{margin-top:8px;font-size:13px;color:var(--ink2)}
+.note{font-size:13px;color:var(--ink2)}
+.news a{color:var(--accent);text-decoration:none}
+.news a:hover{text-decoration:underline}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+svg text{font-family:inherit}
+button.act{background:var(--grad);color:#fff;border:0;border-radius:10px;padding:9px 16px;cursor:pointer;font:inherit;font-size:14px;font-weight:600;box-shadow:0 6px 20px rgba(79,209,232,.30)}
+button.act:hover{filter:brightness(1.08)}
+button.act:disabled{opacity:.5;cursor:wait}
+footer{max-width:1240px;margin:0 auto;padding:0 20px 30px;color:var(--ink2);font-size:12.5px}
+@media (max-width:640px){
+  .bar{padding:10px 12px;gap:8px}
+  main{padding:16px 12px 40px}
+  h1{font-size:24px}
+  .kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}
+  .kpi{padding:12px 14px}.kpi .v{font-size:20px}
+  .card{padding:14px}
+  nav{order:5;width:100%;overflow-x:auto;flex-wrap:nowrap;-webkit-overflow-scrolling:touch}
+  nav button{white-space:nowrap;flex:0 0 auto}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <span class="brand">📊 Aktien-Dashboard</span>
+    <span class="small"><span id="liveDot" class="live-dot pulse"></span> <span id="liveStamp">Live-Kurse werden geladen …</span></span>
+    <div class="spacer"></div>
+    <nav id="tabs" role="tablist">
+      <button role="tab" data-tab="uebersicht" aria-selected="true">Übersicht</button>
+      <button role="tab" data-tab="portfolio" aria-selected="false">Mein Portfolio</button>
+      <button role="tab" data-tab="empfehlungen" aria-selected="false">Empfehlungen</button>
+      <button role="tab" data-tab="weltmarkt" aria-selected="false">Weltmarkt</button>
+      <button role="tab" data-tab="megatrends" aria-selected="false">Megatrends &amp; Ketten</button>
+      <button role="tab" data-tab="player" aria-selected="false">Große Player &amp; News</button>
+      <button role="tab" data-tab="unterbewertet" aria-selected="false">Unterbewertet</button>
+      <button role="tab" data-tab="kennzahlen" aria-selected="false">Kennzahlen</button>
+    </nav>
+    <button id="themeBtn" title="Hell/Dunkel wechseln" style="border:1px solid var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:6px 12px;cursor:pointer">◐</button>
+  </div>
+</header>
+
+<main>
+  <div id="errBox" class="card" hidden style="border-color:var(--bad)"></div>
+  <p class="small" id="standLine">Datenstand: wird geladen …</p>
+
+  <!-- ============ ÜBERSICHT ============ -->
+  <section id="tab-uebersicht">
+    <h1 class="serif">Mein Portfolio auf einen Blick</h1>
+    <p class="note">Alle Werte stammen live aus deinen Depot-Dateien (<span class="mono">projects/depot-daten/daten/</span>). Live-Kurse laufen über Yahoo Finance und aktualisieren sich automatisch alle 60 Sekunden – ein Neuladen der Seite ist nicht nötig.</p>
+    <div class="kpis" id="kpiRow"></div>
+
+    <div class="grid2">
+      <div class="card">
+        <h3>Live-Kurse der größten Positionen (heute)</h3>
+        <div class="scroll"><table><thead><tr><th>Wert</th><th class="num">Kurs</th><th class="num">Heute</th><th class="num">Depot-Anteil</th></tr></thead><tbody id="liveBody"><tr><td colspan="4" class="note">Wird geladen …</td></tr></tbody></table></div>
+        <p class="note" id="liveFoot"></p>
+      </div>
+      <div class="card">
+        <h3>Top 10 nach Depot-Wert</h3>
+        <div id="topChart"></div>
+        <div class="legend" id="topLegend"></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Verteilung je Depot</h3>
+      <div id="brokerChart"></div>
+    </div>
+
+    <div class="card">
+      <h3>⚡ Wichtigste Handlungspunkte</h3>
+      <div id="actionList"></div>
+    </div>
+  </section>
+
+  <!-- ============ PORTFOLIO ============ -->
+  <section id="tab-portfolio" hidden>
+    <h1 class="serif">Analyse meines Portfolios</h1>
+    <div class="controls">
+      <input type="search" id="posSearch" placeholder="Suche (Name, Sektor, Depot) …">
+      <select id="posSector"><option value="">Alle Sektoren</option></select>
+      <select id="posBroker"><option value="">Alle Depots</option></select>
+      <select id="posRating"><option value="">Alle Bewertungen</option></select>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Gewichtung nach Sektor (Anteil am Depot)</h3><div id="sectorChart"></div></div>
+      <div class="card"><h3>Risiko-Verteilung (deine Einstufung)</h3><div id="ratingChart"></div></div>
+    </div>
+    <div class="card">
+      <h3>Alle 151 Positionen</h3>
+      <p class="note">Klick auf eine Spaltenüberschrift sortiert. <b>Gewinn&nbsp;%</b> = Wert vs. Kaufwert, <b>Woche&nbsp;%</b> = Veränderung zur Vorwoche.</p>
+      <div class="scroll"><table id="posTable"><thead><tr>
+        <th data-k="name">Name</th><th data-k="broker">Depot</th><th data-k="sector">Sektor</th>
+        <th class="num" data-k="qty">Stück</th><th class="num" data-k="value_eur">Wert (€)</th>
+        <th class="num" data-k="weight">Anteil %</th><th class="num" data-k="chg_week">Woche %</th>
+        <th class="num" data-k="gain_pct">Gewinn %</th><th data-k="rating">Bewertung</th><th>Begründung</th>
+      </tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ EMPFEHLUNGEN ============ -->
+  <section id="tab-empfehlungen" hidden>
+    <h1 class="serif">Empfehlung zu jedem Wert</h1>
+    <p class="note">Stand deiner Umschicht-Planung (21.11.2026) plus Analysten-Konsens. Kaufen/Halten/Verkaufen ist keine Anlageberatung, sondern deine hinterlegte Planung.</p>
+    <div class="controls">
+      <input type="search" id="advSearch" placeholder="Suche …">
+      <select id="advDecision"><option value="">Alle Entscheidungen</option><option>Kaufen</option><option>Halten</option><option>Halten / Nachkauf</option><option>Teilverkauf</option><option>Verkaufen</option></select>
+    </div>
+    <div class="card scroll"><table id="advTable"><thead><tr>
+      <th data-k="name">Name</th><th data-k="decision">Entscheidung</th><th data-k="consensus">Analysten-Konsens</th>
+      <th class="num" data-k="upside">Potenzial %</th><th class="num" data-k="buy">Kaufen</th><th class="num" data-k="analysts">Analysten</th><th>Plan / Begründung</th>
+    </tr></thead><tbody></tbody></table></div>
+  </section>
+
+  <!-- ============ WELTMARKT ============ -->
+  <section id="tab-weltmarkt" hidden>
+    <h1 class="serif">Weltmarkt-Analyse</h1>
+    <div class="card">
+      <h3>Wo liegt das meiste Geld? – Mein Sektor vs. Weltmarkt (MSCI ACWI)</h3>
+      <div class="legend"><span><span class="sw" style="background:var(--s1)"></span>Mein Depot</span><span><span class="sw" style="background:var(--s2)"></span>Weltmarkt</span></div>
+      <div id="worldChart"></div>
+      <p class="note">Blaue Balken = dein Anteil, orange = Weltmarkt-Anteil. &gt;0 = du bist übergewichtet, &lt;0 = untergewichtet. Größte Lücke: Gesundheit.</p>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Weltmarkt nach Sektor (wo das Geld liegt)</h3><div id="worldOnlyChart"></div></div>
+      <div class="card"><h3>Welcher Markt wächst am stärksten?</h3><div id="megatrendMini"></div>
+        <p class="note">Bewertung 0–5 aus der Megatrend-Research (Details im Tab „Megatrends &amp; Ketten“).</p></div>
+    </div>
+    <div class="card">
+      <h3>Top-5-Unternehmen je Weltmarkt-Sektor</h3>
+      <div id="sectorTop5"></div>
+    </div>
+  </section>
+
+  <!-- ============ MEGATRENDS ============ -->
+  <section id="tab-megatrends" hidden>
+    <h1 class="serif">Megatrends, Wertschöpfungsketten &amp; Engpässe</h1>
+    <p class="note">Aus der Research <span class="mono">MEGATREND_RESEARCH.md</span> (Stand 14.11.2026). Leitfrage: <i>„Wenn Unternehmen X stark wächst, wer muss zwingend mitwachsen, damit das technisch möglich ist?“</i></p>
+    <div class="card"><h3>Megatrend-Ranking (Punkte 0–5)</h3><div id="megatrendChart"></div>
+      <div class="scroll"><table id="megatrendTable"><thead><tr><th>Rang</th><th>Megatrend</th><th class="num">Punkte</th><th>Schlüsselzahl</th><th>Im Depot stark vertreten</th></tr></thead><tbody></tbody></table></div>
+      <div class="trend-detail" id="trendDetail"></div>
+    </div>
+    <div class="card" id="cardKI" hidden><h3>Wertschöpfungskette KI-Infrastruktur</h3><div class="chain" id="chainKI"></div></div>
+    <div class="card" id="cardStrom" hidden><h3>Wertschöpfungskette Strom / Netze</h3><div class="chain" id="chainStrom"></div></div>
+    <div class="card" id="cardRuestung" hidden><h3>Wertschöpfungskette Rüstung</h3><div class="chain" id="chainRuestung"></div></div>
+    <div class="card"><h3>Engpässe (hier entsteht Preissetzungsmacht)</h3>
+      <div class="scroll"><table id="bottleneckTable"><thead><tr><th>Engpass</th><th>Profiteure</th><th class="num">Macht 1–5</th><th>Beleg</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card"><h3>Investment-Ranking Top 10 (Score aus der Research)</h3>
+      <div class="scroll"><table id="scoreTable"><thead><tr><th>Rang</th><th>Unternehmen</th><th class="num">Score /100</th><th>Megatrend</th><th>Warum</th></tr></thead><tbody></tbody></table></div>
+    </div>
+    <div class="card"><h3>🕵️ Hidden Champions – noch nicht (stark) im Depot</h3>
+      <div class="scroll"><table id="hiddenTable"><thead><tr><th>Unternehmen</th><th>Stufe in der Kette</th><th>Warum interessant</th></tr></thead><tbody></tbody></table></div>
+    </div>
+  </section>
+
+  <!-- ============ PLAYER & NEWS ============ -->
+  <section id="tab-player" hidden>
+    <h1 class="serif">Große Investoren &amp; Nachrichten</h1>
+    <div class="grid2">
+      <div class="card"><h3>Was machen Buffet, Berkshire &amp; Co.? (13F / Insider / Kongress)</h3>
+      <div id="playersBox" class="note">Wird geladen …</div></div>
+      <div class="card"><h3>13F-Zusammenfassung nach Akteur</h3><div class="scroll"><table id="playersSummaryTable"><thead><tr><th>Wer</th><th>Firma</th><th>Periode</th><th class="num">Total Mrd. $</th><th class="num">Käufe / Verkäufe Mrd. $</th><th class="num">Anzahl Trades</th></tr></thead><tbody></tbody></table><p class="small note" id="playersStand"></p></div>
+      <div class="card"><h3>Impact nach Akteur (Käufe − Verkäufe)</h3><div class="scroll"><table id="playersImpactTable"><thead><tr><th>Wer</th><th class="mono">Firma</th><th class="num">Netto Mrd. $</th><th class="num">Käufe Mrd. $</th><th class="num">Verkäufe Mrd. $</th><th class="num">Trades</th></tr></thead><tbody></tbody></div></div>
+      <div class="card"><h3>Quartalszahlen deiner größten US-Werte (SEC)</h3><div class="scroll"><table id="fundTable"><thead><tr><th>Name</th><th>Quartal</th><th class="num">Umsatz Mrd. $</th><th class="num">Umsatz YoY %</th><th class="num">EPS</th><th class="num">Op. Marge %</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="card"><h3>13F-Konsens pro Wert</h3><div class="scroll"><table id="consensusTable"><thead><tr><th>Wert</th><th>Konsens</th><th>Käufe</th><th>Verkäufe</th><th>Netto</th><th>Held</th><th>Status</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="card"><h3>Größte Einzel-Trades (Top 15 nach Betrag)</h3><div class="scroll"><table id="playersTopTable"><thead><tr><th>Wer</th><th class="mono">Wert</th><th>Handlung</th><th class="num">Betrag Mio. $</th><th class="num">Gewicht</th><th>Datum</th><th>Quelle</th></tr></thead><tbody></tbody></table></div></div>
+      <div class="card"><h3>Übernahmen / Politiker / Insider</h3><div class="scroll"><table id="manualTable"><thead><tr><th>Gruppe</th><th>Wer</th><th>Wert</th><th>Handlung</th><th class="num">Betrag Mio. $</th><th>Datum</th><th>Hinweis</th></tr></thead><tbody></tbody></table></div></div>
+    </div>
+    <div class="card"><h3>Nachrichten der Woche zu deinen Werten</h3><div id="newsBox" class="news"></div></div>
+  </section>
+
+  <!-- ============ UNTERBEWERTET ============ -->
+  <section id="tab-unterbewertet" hidden>
+    <h1 class="serif">Rubrik „Unterbewertete Aktien“</h1>
+    <p class="note">Kandidaten mit niedrigem KGV bei gleichzeitigem Wachstum (Filterregeln in <span class="mono">skripte/value_rules.json</span>). Werte aus der Datei – keine erfundenen Zahlen.</p>
+    <div class="card scroll"><table id="valueTable"><thead><tr>
+      <th data-k="name">Name</th><th data-k="ticker">Ticker</th><th data-k="tier">Stufe</th>
+      <th class="num" data-k="pe">KGV</th><th class="num" data-k="upside">Potenzial %</th><th data-k="consensus">Konsens</th><th>Warum / Risiko</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div class="card"><h3>Ausgeschlossene Treffer (mit Grund)</h3><div id="excludedBox" class="note">Wird geladen …</div></div>
+  </section>
+
+  <!-- ============ KENNZAHLEN ============ -->
+  <section id="tab-kennzahlen" hidden>
+    <h1 class="serif">Kennzahlen – erklärt</h1>
+    <div class="card"><h3>Deine Depot-Kennzahlen</h3><div id="kpiExplain"></div></div>
+    <div class="card"><h3>Unternehmens-Kennzahlen (worauf es ankommt)</h3>
+      <div class="scroll"><table><thead><tr><th>Kennzahl</th><th>Was sie sagt</th><th>Formel</th><th>Für wen relevant?</th></tr></thead><tbody>
+      <tr><td><b>KGV</b> (Kurs-Gewinn-Verhältnis)</td><td>Wie viele Jahre Gewinn du mit dem Kurs „kaufst“. Niedrig = günstig, hoch = viel Zukunft eingepreist.</td><td class="mono">Kurs / Gewinn je Aktie</td><td>Gewinnstarke Firmen (NVIDIA ~20, Oracle 15,3)</td></tr>
+      <tr><td><b>EV/EBITDA</b></td><td>Unternehmenswert im Verhältnis zum operativen Gewinn vor Abschreibung – fairer Vergleich auch bei Schulden.</td><td class="mono">(Marktwert + Schulden) / EBITDA</td><td>Zyklische &amp; kapitalintensive Firmen</td></tr>
+      <tr><td><b>FCF-Yield</b></td><td>Freier Cashflow je eingesetztem Euro – wie viel echtes Geld die Firma abwirft.</td><td class="mono">Freier Cashflow / Marktwert</td><td>Reife Firmen, Dividenden</td></tr>
+      <tr><td><b>Umsatzwachstum YoY</b></td><td>Wie schnell der Umsatz gegenüber Vorjahr wächst.</td><td class="mono">Umsatz / Umsatz Vorjahr − 1</td><td>KI-/Wachstumsaktien (NVIDIA +106 %)</td></tr>
+      <tr><td><b>Gewinnmarge</b></td><td>Wie viel vom Umsatz als Gewinn übrig bleibt – Burggraben-Indikator.</td><td class="mono">Gewinn / Umsatz</td><td>Alle, besonders Technologie</td></tr>
+      <tr><td><b>Upside / Kursziel</b></td><td>Abstand zwischen Kurs und Ø-Analystenziel.</td><td class="mono">(Ziel − Kurs) / Kurs</td><td>Kurzfristige Einschätzung</td></tr>
+      <tr><td><b>Burggraben</b></td><td>Wie schwer es Konkurrenten fällt, die Firma zu verdrängen (Marke, Patente, Netzwerkeffekte).</td><td class="mono">qualitativ (Score 1–5)</td><td>Langfristige Halteentscheidung</td></tr>
+      </tbody></table></div>
+    </div>
+    <div class="card"><h3>Automatische Aktualisierung</h3>
+      <p>Dieses Dashboard liest bei jedem Aufruf die aktuellen JSON-Dateien. Zusätzlich läuft ein geplanter Job:</p>
+      <ul>
+        <li><b>Wöchentlich (Mo 08:00)</b> – Kurse von Yahoo, SEC-Zahlen &amp; News werden per <span class="mono">skripte/update.py</span> + <span class="mono">export.py</span> neu berechnet (benötigt den Ordner <span class="mono">trader-skill</span> im Repo – siehe <span class="mono">projects/depot-daten/CLAUDE.md</span>).</li>
+        <li><b>Täglich</b> – Live-Kurs-Abruf über den Server (alle 60 Sek. im Browser).</li>
+      </ul>
+      <p><button class="act" id="refreshBtn">Jetzt Aktualisierung prüfen</button> <span class="small" id="refreshInfo"></span></p>
+      <p class="note">Job einrichten: <span class="mono">powershell -ExecutionPolicy Bypass -File register_aktien_update_task.ps1</span> (liegt im Repo-Hauptordner). Danach läuft die Aktualisierung automatisch, auch ohne offene Seite.</p>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Keine Anlageberatung, keine Orders. Live-Kurse: Yahoo Finance (Server-Abruf, alle 60 s neu). Depot-Daten: <span class="mono">projects/depot-daten/daten/*.json</span>. Megatrend-Research: Stand 14.11.2026. Weltmarkt: MSCI ACWI (Stand Okt 2026). Zahlen werden nie erfunden – fehlt eine Quelle, steht es hier.
+</footer>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmtEUR=v=>v==null?"–":Math.round(v).toLocaleString("de-DE")+" €";
+const fmtPct=(v,d=1)=>(v==null||isNaN(v))?"–":(v*100).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d})+" %";
+const fmtNum=(v,d=1)=>(v==null||isNaN(v))?"–":Number(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const cls=v=>v>0?"up":(v<0?"down":"");
+const arrow=v=>v>0?"▲":(v<0?"▼":"●");
+
+/* ---------- Megatrend-Research (statisch, Stand 14.11.2026) ---------- */
+const MEGATRENDS=[
+ {rang:"1",name:"KI-Infrastruktur / Rechenzentren",punkte:4.50,zahl:"803–828 Mrd. $ Investitionen 2026e",depot:"NVIDIA, TSMC, ASML, Vertiv, Microsoft"},
+ {rang:"2",name:"Strom, Netze & Kraftwerksausrüstung",punkte:4.50,zahl:"Netze ca. 550 Mrd. $ 2026e (IEA)",depot:"GE Vernova, Siemens Energy, Prysmian"},
+ {rang:"3",name:"Rüstung / Verteidigung",punkte:4.25,zahl:"Europa+Kanada 634 Mrd. $ 2026 (NATO)",depot:"Rheinmetall, Hensoldt, Renk"},
+ {rang:"4",name:"Halbleiter & Speicher, Anlagen",punkte:3.95,zahl:"Anlagen 165,9 Mrd. $ (+23,2 %, SEMI)",depot:"NVIDIA, AMD, Broadcom, TSMC"},
+ {rang:"5",name:"Kernenergie",punkte:3.50,zahl:">80 Mrd. $/Jahr (IEA)",depot:"– (nur indirekt über Energie) ⚠️"},
+ {rang:"5b",name:"Energiespeicher & Erneuerbare",punkte:3.50,zahl:"Erneuerbare ca. 665 Mrd. $ (IEA)",depot:"– (keine Solar-/Wind-Einzelwerte) ⚠️"},
+ {rang:"7",name:"GLP-1 / Adipositas",punkte:3.42,zahl:"2030e 80–150 Mrd. $",depot:"Eli Lilly / Novo Nordisk (verkauft) ⚠️"},
+ {rang:"8",name:"Kupfer / Kritische Rohstoffe",punkte:3.33,zahl:"Defizit 2026: 150.000 t (ICSG)",depot:"Kupfer physisch (Bitpanda) ⚠️"},
+ {rang:"8b",name:"Cybersecurity",punkte:3.33,zahl:"247,5 Mrd. $ 2026e (+13,6 %)",depot:"– (keine dedizierten Positionen) ⚠️"},
+ {rang:"10",name:"Robotik / Automatisierung",punkte:3.00,zahl:">600.000 Installationen 2025 (+11 %, IFR)",depot:"nur indirekt (ETFs)"},
+ {rang:"11",name:"Raumfahrt",punkte:2.50,zahl:"ca. 626 Mrd. $ (2025)",depot:"– ⚠️ (SpaceX-Börsengang S-1 nicht geprüft)"},
+ {rang:"11b",name:"Quantencomputing",punkte:2.50,zahl:"0,87 Mrd. $ Umsatz 2026e (Gartner)",depot:"– (frühes Stadium) ⚠️"},
+];
+const CHAINS={
+ ki:`Rechenzentrum-Betreiber: Microsoft · Amazon · Alphabet · Meta
+  → GPU-Entscheider: NVIDIA (92,5 % der Forderungen aus 5 Kunden)
+  → Fertigung: TSMC (HPC 68 % des Umsatzes) · Hon Hai/Foxconn (Montage)
+  → Speicher: Micron · SK hynix · Samsung (HBM vergeben bis 2027/28)
+  → Maschinen: ASML (EUUV – einziger Anbieter!)
+  → Materialien: Ajinomoto (ABF-Film) · Ibiden (Substrate)
+  → Strom/Kühlung: Vertiv (Orders >×2) · Eaton (RZ +97 %) · Schneider Electric
+  → Netz: Prysmian (Kabel) · HD Hyundai Electric (Großtrafos)`,
+ strom:`Gasturbinen & Netz: GE Vernova (Power 6,07 Mrd. $ Q3, organisch +178 %) · Siemens Energy (Gas+Netz 77 %)
+  → HV-Kabel: Prysmian (Transmission-Bestand 16,5 Mrd. € ≈ 4,5 Jahresumsätze) · Nexans · NKT
+  → Großtransformatoren: HD Hyundai Electric · Hitachi Energy (Lieferzeit bis 4 Jahre!)
+  → Bau/Installation Rechenzentren: Quanta Services (Bestand 63,7 Mrd. $) · Comfort Systems
+  → Kühlung/Effizienz: Vertiv · Eaton`,
+ ruestung:`Staatshaushalte (NATO 5 %-Ziel bis 2035) → Systemhäuser: Rheinmetall (Munition-Bestand 25,6 Mrd. €, Marge 23,4 %)
+  → Sensorik: Hensoldt (Radar/Optik, Orders +76,7 %) · Renk (Panzer-/Schiffsgetriebe, Militär 66 %)
+  → Munition/Sprengstoffe: Chemring · Nammo (Zünder)
+  → Flugabwehr: Rheinmetall (Umsatz +63 %, Bestand +81 %)`
+};
+const BOTTLENECKS=[
+ ["EUV-Belichtung","ASML",5,"Einziger Anbieter weltweit; Kapazität 2027/28 deckt Nachfrage nicht voll. ✅ (Sekundär)"],
+ ["HBM/DRAM-Speicher","SK hynix, Samsung, Micron",4,"2027-Kapazität bereits vergeben; Micron 60 % Rechenzentren. 🟡"],
+ ["CoWoS-Packaging","TSMC",4,"Kapazität ist Engpass; TSMC: Nachfrage > Angebot. 🟡"],
+ ["Gasturbinen","GE Vernova, Siemens Energy",5,"GEV: 122 GW Aufträge, Ziel ≥130 GW bis Jahresende. ✅"],
+ ["Großtrafos/Schaltanlagen","HD Hyundai Electric, Hitachi Energy",4,"Wenige Werke, Spezialstahl; Lieferzeiten bis 4 Jahre. ✅"],
+ ["HV-Kabel","Prysmian, Nexans, NKT",4,"Spezialwerke & Kabelschiffe; Bestand 16,5 Mrd. €. ✅"],
+ ["Munition & Flugabwehr","Rheinmetall, Chemring, Nammo",4,"Aufbau dauert Jahre; Bestand +81 % (Flugabwehr). ✅"],
+ ["Strom/Kühlung im Rechenzentrum","Vertiv, Eaton, Schneider",4,"Vertiv Orders >×2; Eaton RZ-Umsatz +97 %. ✅"],
+ ["Netzanschluss","Netzausrüster",3,"IEA: ca. 20 % geplanter RZ-Projekte verzögerungsgefährdet. ✅"],
+ ["Kupfer/Elektrostahl","nicht untersucht",3,"Defizit 150–600 kt, Goldman Überschuss. 🟡"],
+ ["Zahlungsrhythmus (Risiko)","Rheinmetall, Hensoldt",2,"Zahlung bei Abnahme; RHM FCF -1,7 Mrd. €. ✅"],
+];
+const SCORES=[
+ [1,"NVIDIA (NVDA)",97.0,"KI","GPU 92,5 % aus 5 Kunden, Umsatz +106 % YoY, FCF 22 % v. U., Burggraben 5"],
+ [2,"GE Vernova (GEV)",91.6,"Strom","Power+Netz 78 %, Auftragsbestand 122 GW, org. +18 %, FCF 43 % v. Quartalsumsatz"],
+ [3,"TSMC (TSM)",89.5,"KI","HPC 68 %, Fertigung Weltmarktführer, Umsatz +50,9 %, FCF 32 % v. U."],
+ [4,"ASML (ASML)",86.7,"KI","EUV-Monopol, Prognose +36 %, Engpassgarantie, China 29 % Umsatz"],
+ [5,"Siemens Energy (ENR)",86.3,"Strom","Bestandsdeckung 164 Mrd. €, Gas+Netz 77 %, FCF v. St. 8,8 Mrd. €"],
+ [6,"Vertiv (VRT)",81.1,"KI","Orders >×2, Umsatz organisch +61 %, FCF 15 % v. U."],
+ [7,"Rheinmetall (RHM)",79.0,"Rüstung","Munition 25,6 Mrd. €, Marge 23,4 %, Umsatz +38 %, FCF -1,7 Mrd. €"],
+ [8,"Hensoldt (HAG)",73.7,"Rüstung","Orders +76,7 %, Eurofighter/Puma-Schakal, FCF -104 Mio. € (saisonal)"],
+ [9,"Renk (R3NK)",70.0,"Rüstung","Militärfahrzeuge 66 % (Panzergetriebe), Cashflow n. v."],
+ [10,"Prysmian (PRY)",62.1,"Strom","Transmission-Bestand 16,5 Mrd. €, org. +13 %, FCF 6 % v. U."],
+];
+const HIDDEN=[
+ ["Quanta Services (PWR)","Stufe 2–3: Rechenzentrum-Bau","Bestand 63,7 Mrd. $, Umsatz Q3 organisch +53,7 %. Baut die RZ, über die alle reden – aber kaum jemand kennt den Namen."],
+ ["Comfort Systems USA (FIX)","Stufe 3: Mechanik/Installation im RZ","Umsatz Q3 +53,7 % – Installationen, ohne die kein Rechenzentrum läuft."],
+ ["HD Hyundai Electric (267260)","Stufe 2: Großtransformatoren","Koreanischer Marktführer, Bestand 6,7 Mrd. $, operative Marge 27,6 %. Lieferzeit der Branche bis 4 Jahre."],
+ ["Ajinomoto (2802)","Stufe 4: ABF-Film für Chip-Substrate","Alles, was NVIDIA & Co. drucken, braucht dieses Material – nur ein Anbieter in der Qualität."],
+ ["Ibiden (4062)","Stufe 4: IC-Substrate","Kapazitätsausweitung läuft; Engpass hinter den offensichtlichen Chipherstellern."],
+ ["LX Semiconductor","Stufe 2: Speicher (Display/HBM-Alternative)","Alternative zu den großen drei Speicherherstellern – noch kaum im Fokus westlicher Depots."],
+ ["Advantest (6857)","Stufe 3: KI-Chiptest","Umsatz Apr–Sep +60,5 %, KI-Anteil wachsend."],
+ ["BE Semiconductor (BESI)","Stufe 3: Hybrid Bonding","Orders Q3 +96 %, 23 Hybrid-Bonding-Kunden."],
+ ["Fabrinet (FN)","Stufe 2: Auftragsfertiger","Im NVIDIA-10-K genannt, NVIDIA-Anteil prüfen."],
+ ["Disco (6146)","Stufe 3: Schleifen/Trennen","Packaging-Anteil, Aufträge prüfen."],
+ ["Nexans (NEX)","Stufe 2: HV-/Seekabel","Bestand, Marge prüfen."],
+ ["NKT","Stufe 2: HV/Offshore","Bestand, Kapazität prüfen."],
+ ["Chemring (CHG)","Stufe 2: Sprengstoffe, Zünder","Bestand, Kapazität prüfen."],
+];
+/* Portfolio-Sektor → Weltmarkt-Sektor (Mapping für den Vergleich) */
+const WORLD_MAP={
+ "Halbleiter":"IT / Technologie","Technologie":"IT / Technologie","Software":"IT / Technologie","E-Commerce/Cloud":"IT / Technologie","E-Commerce":"IT / Technologie",
+ "Kommunikation":"Kommunikation","Telekom":"Kommunikation",
+ "Gesundheit":"Gesundheit","Pharma":"Gesundheit","Biotech":"Gesundheit",
+ "Finanzen":"Finanzen","Finanzen/Fintech":"Finanzen","Fintech":"Finanzen","Versicherung":"Finanzen","Krypto/Fintech":"Finanzen","Krypto":"Finanzen","Krypto-Mining":"Finanzen","Private Equity":"Finanzen",
+ "Konsum Basis":"Basiskonsum","Tabak":"Basiskonsum",
+ "Konsum zyklisch":"Zyklischer Konsum","Luxus":"Zyklischer Konsum","Gaming":"Zyklischer Konsum","Auto":"Zyklischer Konsum","Sport":"Zyklischer Konsum",
+ "Industrie/Energie":"Industrie","Industrie":"Industrie","Bau":"Industrie","Baustoffe":"Industrie","Mobilität":"Industrie","ETF Themen":"Industrie",
+ "Energie":"Energie","Energie/H2":"Energie",
+ "Rohstoffe":"Grundstoffe","Rohstoffe/Gold":"Grundstoffe","Chemie":"Grundstoffe",
+ "REIT":"Immobilien","Rüstung":"Industrie","ETF Breit":"__ignore__","Cash":"__ignore__"
+};
+const SLOT=["var(--s1)","var(--s2)","var(--s3)","var(--s4)","var(--s5)","var(--s6)","var(--s7)","var(--s8)"];
+const SLOTHEX=["#257de0","#f47230","#00b894","#f2a600","#ee7fac","#008a17","#6a4ce2","#ec4647"];
+
+/* ---------- SVG-H-Balken (ein Chart-System, einheitlich & alle Balken anklickbar) ---------- */
+function hBars(el,rows,{w=360,labelW=170,gap=4,colorFn=((r,i)=>SLOT[i%8]),valueFmt=(v=>v),maxV=100,unit="",clickable=false,onClick=null}={}){
+  const rowH=26,H=rows.length*(rowH+gap)+10,max=Math.max(maxV,...rows.map(r=>r.v),1);
+  let s=`<svg viewBox="0 0 ${w} ${H}" width="${w}" role="img" aria-label="Balkendiagramm">`;
+  rows.forEach((r,i)=>{
+    const y=6+i*(rowH+gap), bw=Math.max(0,(r.v/max)*(w-labelW-120));
+    const c=colorFn(r,i);
+    const rectAttr = `data-label="${esc(r.label)}" style="cursor:pointer"`;
+    s+=`<text x="${labelW-8}" y="${y+17}" text-anchor="end" font-size="12.5" fill="var(--ink)">${esc(r.label)}</text>`;
+    s+=`<rect ${rectAttr} x="${labelW}" y="${y+3}" width="${bw}" height="${rowH-6}" rx="5" fill="${c}"><title>${esc(r.label)}: ${esc(valueFmt(r.v))}${esc(unit)}${r.tip?" | "+esc(r.tip):""}</title></rect>`;
+    s+=`<text x="${labelW+bw+7}" y="${y+17}" font-size="12" fill="var(--ink2)">${esc(valueFmt(r.v))}${esc(unit)}</text>`;
+  });
+  s+="</svg>"; el.innerHTML=s;
+  el.querySelectorAll('rect[data-label]').forEach(rect => {
+    rect.onclick = () => {
+      if(onClick) onClick(rect.dataset.label);
+      else { const tt=rect.querySelector('title')?.textContent||rect.dataset.label; alert(tt); }
+    };
+  });
+}
+function groupedBars(el,rows,{w=360,labelW=170,gap=4}={}){ /* rows: {label, a, b} ; alle Balken anklickbar */
+  const rowH=26,max=Math.max(...rows.flatMap(r=>[r.a,r.b]),0.01);
+  const H=rows.length*(rowH+gap)+10; let s=`<svg viewBox="0 0 ${w} ${H}" width="${w}" role="img" aria-label="Balkendiagramm">`;
+  rows.forEach((r,i)=>{
+    const y=4+i*(rowH+gap), bwA=(r.a/max)*(w-labelW-110), bwB=(r.b/max)*(w-labelW-110);
+    s+=`<text x="${labelW-8}" y="${y+15}" text-anchor="end" font-size="12.5" fill="var(--ink)">${esc(r.label)}</text>`;
+    s+=`<rect class="gbar" data-label="${esc(r.label)}" data-side="mine" style="cursor:pointer" x="${labelW}" y="${y+2}" width="${bwA}" height="13" rx="4" fill="var(--s1)"><title>Mein Depot: ${fmtPct(r.a)} (${esc(r.label)})</title></rect>`;
+    s+=`<rect class="gbar" data-label="${esc(r.label)}" data-side="world" style="cursor:pointer" x="${labelW}" y="${y+18}" width="${bwB}" height="13" rx="4" fill="var(--s2)"><title>Weltmarkt: ${fmtPct(r.b)} (${esc(r.label)})</title></rect>`;
+    s+=`<text x="${labelW+bwA+6}" y="${y+12}" font-size="11.5" fill="var(--ink2)">${fmtPct(r.a)}</text>`;
+    s+=`<text x="${labelW+bwB+6}" y="${y+29}" font-size="11.5" fill="var(--ink2)">${fmtPct(r.b)}</text>`;
+    const d=r.a-r.b, dc=d>0.002?"var(--good)":(d<-0.002?"var(--bad)":"var(--ink2)");
+    s+=`<text x="${w-4}" y="${y+22}" text-anchor="end" font-size="12" font-weight="700" fill="${dc}">${d>0?"+":""}${""}${(d*100).toLocaleString("de-DE",{minimumFractionDigits:1,maximumFractionDigits:1})} Pkt.</text>`;
+  });
+  s+="</svg>"; el.innerHTML=s;
+  el.querySelectorAll('rect.gbar').forEach(rect=>{
+    rect.onclick=()=>{
+      const tt=rect.querySelector('title')?.textContent||rect.dataset.label;
+      alert(tt);
+    };
+  });
+}
+
+/* ---------- Tabellen-Helfer ---------- */
+function makeSortable(tableId,rows,render){
+  let key=null,dir=1;
+  const head=document.querySelectorAll(`#${tableId} thead th[data-k]`);
+  head.forEach(th=>th.onclick=()=>{
+    const k=th.dataset.k; dir=(key===k)?-dir:1; key=k;
+    const sorted=[...rows].sort((a,b)=>{
+      const va=a[k],vb=b[k];
+      return (typeof va==="number"&&typeof vb==="number"?va-vb:String(va??"").localeCompare(String(vb??""),"de"))*dir;
+    });
+    render(sorted);
+  });
+  render(rows);
+}
+
+/* ---------- Tabs ---------- */
+$$("#tabs button").forEach(b=>b.onclick=()=>{
+  $$("#tabs button").forEach(x=>x.setAttribute("aria-selected",x===b?"true":"false"));
+  $$("main section").forEach(s=>s.hidden=s.id!=="tab-"+b.dataset.tab);
+});
+$("#themeBtn").onclick=()=>{
+  const r=document.documentElement;
+  const dark=r.dataset.theme==="dark"||(!r.dataset.theme&&matchMedia("(prefers-color-scheme: dark)").matches);
+  r.dataset.theme=dark?"light":"dark";
+};
+
+/* ---------- Laden ---------- */
+let DATA=null;
+async function loadAll(){
+  try{
+    const r=await fetch("/api/aktien?_="+Date.now(),{cache:"no-store"});
+    if(!r.ok) throw new Error("Server-Antwort "+r.status);
+    DATA=await r.json();
+    renderAll();
+  }catch(e){
+    const b=$("#errBox"); b.hidden=false;
+    b.innerHTML="<b>⚠️ Daten konnten nicht geladen werden.</b> Läuft der Server (<span class='mono'>python dashboard_server.py</span> im Ordner <span class='mono'>projects/dashboard/html_and_server</span>)? Fehler: "+esc(e.message);
+  }
+}
+function renderAll(){
+  const D=DATA, kpi=(D.kpi&&D.kpi[0])||{};
+  $("#standLine").textContent=`Datenstand der Depot-Dateien: ${kpi.updated||"–"} · ${kpi.n_positions||D.positions.length} Positionen · Live-Kurse: Yahoo Finance (Server), alle 60 s neu`;
+  const chg=kpi.change_eur, chgp=kpi.change_pct;
+  $("#kpiRow").innerHTML=[
+    ["Gesamtwert",fmtEUR(kpi.total_eur),""],
+    [`Veränderung (${esc(kpi.prev_label||"Vorwoche")})`,`<span class="${cls(chg)}">${arrow(chg)} ${fmtEUR(Math.abs(chg)).replace("-","")}<br><small>${fmtPct(chgp)}</small></span>`,""],
+    ["Bekannter Gewinn",fmtEUR(kpi.gain_known_eur)+` <small class="${cls(kpi.gain_known_pct)}">(${fmtPct(kpi.gain_known_pct)})</small>`,""],
+    ["Halbleiter-Anteil",fmtPct(kpi.semi_share),""],
+    ["Top-5-Anteil",fmtPct(kpi.top5_share),""],
+    ["Größte Position",`${esc(kpi.top_name)} <small>(${fmtPct(kpi.top_weight)})</small>`,""],
+    ["Positionen gesamt",`${kpi.n_positions} <small>live: ${kpi.n_live} · klein: ${kpi.n_small}</small>`,""],
+  ].map(x=>`<div class="kpi"><div class="l">${x[0]}</div><div class="v">${x[1]}</div></div>`).join("");
+
+  /* Top-Charts */
+  hBars($("#topChart"),D.top.slice(0,10).map(t=>({label:t.name,v:t.weight*100,tip:fmtEUR(t.value_eur)})),{w:360,maxV:12,valueFmt:v=>fmtNum(v,1),unit:" %"});
+  $("#topLegend").innerHTML="<span>Balkenlänge = Anteil am Depot. Hover zeigt den Euro-Wert.</span>";
+  hBars($("#brokerChart"),D.brokers.map(b=>({label:b.broker,v:b.weight*100,tip:fmtEUR(b.value_eur)})),{w:360,maxV:30,valueFmt:v=>fmtNum(v,1),unit:" %"});
+  hBars($("#sectorChart"),D.sectors.slice(0,14).map(s=>({label:s.sector,v:s.weight*100,tip:fmtEUR(s.value_eur)})),{w:360,maxV:25,valueFmt:v=>fmtNum(v,1),unit:" %",clickable:true,onClick:(sector)=>{$("#posSector").value=sector;drawPos();}});
+  hBars($("#ratingChart"),D.ratings.map((r,i)=>({label:r.rating,v:r.weight*100,tip:fmtEUR(r.value_eur)})),{w:360,maxV:60,valueFmt:v=>fmtNum(v,1),unit:" %"});
+
+  /* Handlungspunkte aus advice.json (Entscheidung != Halten) */
+  const acts=D.advice.filter(a=>["Kaufen","Verkaufen","Teilverkauf"].includes(a.decision));
+  $("#actionList").innerHTML=acts.length?`<ul style="margin:4px 0;padding-left:18px">`+acts.slice(0,14).map(a=>{
+    const chip=a.decision==="Kaufen"?"buy":(a.decision==="Verkaufen"?"sell":"part");
+    const pos = DATA.positions.find(p=>p.name===a.name);
+    const depots = pos ? pos.broker : "–";
+    return `<li><span class="chip ${chip}">${esc(a.decision)}</span> <b>${esc(a.name)}</b> – ${esc(a.plan||a.reason||"")} <span class="small muted">(${depots})</span></li>`;
+  }).join("")+"</ul>":"<p class='note'>Keine offenen Kauf-/Verkaufspläne gefunden.</p>";
+
+  /* Portfolio-Tabelle + Filter */
+  [["#posSector",D.sectors.map(s=>s.sector)],["#posBroker",[...new Set(D.positions.map(p=>p.broker))]],["#posRating",[...new Set(D.positions.map(p=>p.rating))]]]
+    .forEach(([sel,vals])=>{const el=$(sel);vals.forEach(v=>{const o=document.createElement("option");o.textContent=v;el.appendChild(o);});});
+  const advByName={};
+  D.advice.forEach(a=>advByName[a.name]=a);
+  const posRows=()=>D.positions.filter(p=>{
+    const q=$("#posSearch").value.toLowerCase();
+    return (!q||(p.name+" "+p.sector+" "+p.broker).toLowerCase().includes(q))
+      &&(!$("#posSector").value||p.sector===$("#posSector").value)
+      &&(!$("#posBroker").value||p.broker===$("#posBroker").value)
+      &&(!$("#posRating").value||p.rating===$("#posRating").value);
+  });
+  const renderPos=rows=>{
+    document.querySelector("#posTable tbody").innerHTML=rows.map(p=>{
+      const a=advByName[p.name];
+      const chip=a?`<span class="chip ${a.decision==="Kaufen"?"buy":a.decision==="Verkaufen"?"sell":a.decision==="Teilverkauf"?"part":""}">${esc(a.decision)}</span>`:"";
+      const rationale=a?`${chip} <span class="small">${esc(a.plan||a.reason||"")}</span>`:`<span class="note">kein Plan in advice.json</span>`;
+      return `<tr>
+      <td><b>${esc(p.name)}</b></td><td>${esc(p.broker)}</td><td>${esc(p.sector)}</td>
+      <td class="num">${fmtNum(p.qty,2)}</td><td class="num">${fmtEUR(p.value_eur)}</td>
+      <td class="num">${fmtPct(p.weight)}</td>
+      <td class="num ${cls(p.chg_week)}">${arrow(p.chg_week)} ${fmtPct(p.chg_week)}</td>
+      <td class="num ${cls(p.gain_pct)}">${p.gain_pct==null?"–":fmtPct(p.gain_pct)}</td>
+      <td>${esc(p.rating)}</td>
+      <td>${rationale}</td></tr>`;
+    }).join("")||`<tr><td colspan="10" class="note">Keine Treffer.</td></tr>`;
+  };
+  const drawPos=()=>{const r=posRows();makeSortable("posTable",r,renderPos);};
+  ["posSearch","posSector","posBroker","posRating"].forEach(id=>$("#"+id).addEventListener("input",drawPos));
+  drawPos();
+
+  /* Empfehlungen */
+  const ADV_ORDER = {Kaufen: 3, "Teilverkauf": 2, Halten: 1, "Nachkauf": 1, Verkauf: 0, Neu: 4};
+  const renderAdv=rows=>{
+    document.querySelector("#advTable tbody").innerHTML=rows.map(a=>{
+      const order = ADV_ORDER[a.decision] ?? 99;
+      const decisionChip = a.decision==="Kaufen"?"buy":(a.decision==="Verkaufen"?"sell":(a.decision==="Teilverkauf"?"part":""));
+      const newBadge = a.new ? `<span class="chip tiny">neu</span>` : "";
+      const depotJoin = D.positions.find(p=>p.name===a.name) ? `<span class="small muted">(${D.positions.find(p=>p.name===a.name).broker})</span>` : "";
+      return `<tr>
+        <td><b>${esc(a.name)}</b>${depotJoin}</td>
+        <td><span class="chip ${decisionChip}">${esc(a.decision)}</span></td>
+        <td>${esc(a.consensus||"–")}</td>
+        <td class="num ${cls(a.upside)}">${fmtPct(a.upside)}</td>
+        <td class="num">${a.buy??"–"}</td>
+        <td class="num">${a.analysts??"–"}</td>
+        <td>${newBadge}${esc(a.plan||"")}${a.reason?`<div class="note small">${esc(a.reason)}</div>`:""}</td>
+      </tr>`;
+    }).join("")||`<tr><td colspan="7" class="note">Keine Treffer.</td></tr>`;
+  };
+  const drawAdv=()=>makeSortable("advTable",D.advice.filter(a=>{
+    const q=$("#advSearch").value.toLowerCase();
+    return (!q||a.name.toLowerCase().includes(q))&&(!$("#advDecision").value||a.decision===$("#advDecision").value);
+  }).sort((a,b)=>ADV_ORDER[a.decision]-(ADV_ORDER[b.decision]||99) || b.upside-a.upside),renderAdv);
+  ["advSearch","advDecision"].forEach(id=>$("#"+id).addEventListener("input",drawAdv));
+  drawAdv();
+
+  /* Weltmarkt-Vergleich */
+  const worldMap={}; D.world.forEach(w=>worldMap[w.sector]=w.world_weight);
+  const mine={}; D.positions.forEach(p=>{const w=WORLD_MAP[p.sector]; if(w&&w!=="__ignore__") mine[w]=(mine[w]||0)+(p.weight||0);});
+  const rows=D.world.map(w=>({label:w.sector,a:mine[w.sector]||0,b:w.world_weight})).sort((x,y)=>y.b-x.b);
+  groupedBars($("#worldChart"),rows,{w:360});
+  hBars($("#worldOnlyChart"),D.world.map(w=>({label:w.sector,v:w.world_weight*100,tip:"ETF "+w.etf+" ("+w.etf_as_of+")"})),{w:360,maxV:34,valueFmt:v=>fmtNum(v,1),unit:" %"});
+  hBars($("#megatrendMini"),MEGATRENDS.slice(0,6).map(m=>({label:m.name.split("/")[0],v:m.punkte})),{w:360,maxV:5,valueFmt:v=>fmtNum(v,2)});
+  // Sector Top5: flat array, gruppieren nach sector, nach rank sortieren
+  const t5 = D.sector_top5 || [];
+  const t5BySector = {};
+  t5.forEach(p => {
+    const sec = p.sector;
+    if (!t5BySector[sec]) t5BySector[sec] = [];
+    t5BySector[sec].push(p);
+  });
+  // Sektor-Selector bauen
+  const sectors = [...new Set(t5.map(p=>p.sector))].sort();
+  const sectorOptions = sectors.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+  let t5Html = "";
+  if (sectors.length > 0) {
+    t5Html += `<label>Sektor:</label><select id="sectorSelector">${sectorOptions}<option value="">Alle</option></select>`;
+    t5Html += "<div id='sectorTop5Content'></div>";
+  } else {
+    t5Html = "Keine Daten in sector_top5.json.";
+  }
+  $("#sectorTop5").innerHTML = t5Html;
+
+  function renderSectorTop5(selectedSector) {
+    const entries = (selectedSector ? t5BySector[selectedSector] : t5).filter(p=>p);
+    entries.sort((a,b)=>a.rank-b.rank);
+    if (entries.length === 0) {
+      $("#sectorTop5Content").innerHTML = "Keine Daten für diesen Sektor.";
+      return;
+    }
+    $("#sectorTop5Content").innerHTML = entries.map(p => {
+      const heldBadge = p.held === "ja" ? `<span class="chip buy">gehalten</span>` : `<span class="chip">nicht gehalten</span>`;
+      const a = advByName[p.company];
+      let verdict;
+      if (p.held === "ja") verdict = "Im Depot gehalten.";
+      else if (a) verdict = `Empfehlung laut Plan: ${a.decision} (Potenzial ${fmtPct(a.upside)})`;
+      else verdict = "Keine Kauf-/Halte-Entscheidung in advice.json – keine automatische Ampel.";
+      return `<div><b>#${p.rank}: ${esc(p.company)}</b> — Gewicht: ${fmtPct(p.weight_in_sector)} ${heldBadge}<br><span class="note">${esc(verdict)}</span><br><span class="note">${esc(p.id.split("|")[0])}</span></div>`;
+    }).join("");
+  }
+  window.renderSectorTop5 = renderSectorTop5; // global für onchange
+  const sel5=$("#sectorSelector");
+  if (sel5) sel5.addEventListener("change",()=>renderSectorTop5(sel5.value));
+  if (sectors.length > 0) renderSectorTop5(sectors[0]);
+
+  /* Megatrends */
+  hBars($("#megatrendChart"),MEGATRENDS.map(m=>({label:`${m.rang}. ${m.name}`,v:m.punkte,tip:m.zahl})),{w:360,maxV:5,valueFmt:v=>fmtNum(v,2)});
+  // Megatrends-Tabelle: jede Zeile klickbar (data-id = Rang)
+  document.querySelector("#megatrendTable tbody").innerHTML=MEGATRENDS.map(m=>`<tr data-id="${m.rang}" style="cursor:pointer"><td class="num">${m.rang}</td><td><b>${esc(m.name)}</b></td><td class="num">${fmtNum(m.punkte,2)}</td><td>${esc(m.zahl)}</td><td>${esc(m.depot)}</td></tr>`).join("");
+  /* ---------- Kette + Detail nach Klick setzen ---------- */
+  function showTrendDetails(rang){
+    // tr.dataset.id ist String → String lassen
+    const r = String(rang);
+    document.getElementById('cardKI').hidden=true;
+    document.getElementById('cardStrom').hidden=true;
+    document.getElementById('cardRuestung').hidden=true;
+    const detail=$('#trendDetail');
+    const trend=MEGATRENDS.find(t=>t.rang===r);
+    if(!trend){ detail.innerHTML='<p class="note">Keine Details für diese Rangnummer gefunden.</p>'; return; }
+    const TREND_FACTS={
+"1":"Investitionen Rechenzentrumsbetreiber 2026 ca. 803–828 Mrd. $. Strombedarf der RZ wächst von 485 TWh (2025) auf 945 TWh (2030). 92,5 % der NVIDIA-Forderungen kommen von 5 Kunden.",
+"2":"Netzinvestitionen 2026 ca. 550 Mrd. $ (+~20 %). Fast die Hälfte des Strom-Nachfragewachstums bis 2030 kommt aus Rechenzentren. Lieferzeiten für Trafos bis 4 Jahre.",
+"3":"Weltweit 2025 ca. 2,9 Bio. $ (+2,9 % real), Europa+Kanada Kernverteidigung 2026: 634 Mrd. $. NATO-Ziel 5 % BIP bis 2035, ≥20 % für Ausrüstung/F&E.",
+"4":"SEMI: Anlagen 165,9 Mrd. $ 2026 (+23,2 %), DRAM-Anlagen +39,0 %, NAND +30,7 %. DRAM/HBM 2027 laut DigiTimes ausverkauft.",
+"5":"Kernenergie: >80 Mrd. $/Jahr Investitionen, ca. 78–80 GW im Bau in 15 Ländern. Ca. 175 TWh des zusätzlichen RZ-Strombedarfs bis 2030 (IEA).",
+"5b":"Erneuerbare ca. 665 Mrd. $ 2026 (Solar ca. 365 Mrd.), Speicher >100 Mrd. $. Energieinvestitionen gesamt 3,4 Bio. $, davon 2,2 Bio. sauber (IEA).",
+"7":"GLP-1: 2030-Prognosen 80–150 Mrd. $. Lilly >57 % US-Verordnungsanteil Q3 2025, Novo 43 %. Risiken: Preiserosion, Generika, Compounding.",
+"8":"Kupfer: ICSG-Defizit 2026 150.000 t (JPMorgan ca. 330.000 t). Minen +2,3 % auf 23,86 Mio. t, Verbrauch +2,1 % auf 28,73 Mio. t.",
+"8b":"Cybersecurity: 247,5 Mrd. $ 2026 (+13,6 %), 2027 +11,2 %, 2030 372,8 Mrd. $ (Gartner).",
+"10":"Robotik: Bestand 5 Mio. Roboter (+9 %), Installationen 2025 >600.000 (+11 %). Humanoide 7.000 (IFR) vs. 16.000–18.000 (andere Quellen) – widersprüchlich.",
+"11":"Raumfahrt: ca. 626 Mrd. $ 2025 (Novaspace). SpaceX-Börsengang laut Quelle 12.06.2026 (S-1 nicht geprüft – 🔴).",
+"11b":"Quantencomputing: 869,9 Mio. $ Umsatz 2026 (+22,9 %), 1,1 Mrd. 2027 (Gartner). >50 % der Start-ups bis 2030 vom Markt.",
+};
+const TREND_NOTES={
+"1":"Datenlage 🟡 (Presse-Summe der Big 4). Kurse und Bewertung veraltet (Stand 13.11.2026, NVIDIA-Quartalszahlen vom 17.11.2026 nicht enthalten).",
+"2":"✅ IEA / 🟡 Lieferzeiten. Kurse veraltet (Stand 13.11.2026).",
+"3":"✅ NATO / 🟡 SIPRI. Kurse veraltet (Stand 13.11.2026).",
+"4":"✅ SEMI / 🟡. Kurse veraltet (Stand 13.11.2026).",
+"5":"✅ IEA via Presse. Kurse veraltet (Stand 13.11.2026).",
+"5b":"✅ IEA. Kurse veraltet (Stand 13.11.2026).",
+"7":"🟡. Kurse veraltet (Stand 13.11.2026).",
+"8":"🟡 widersprüchlich. Kurse veraltet (Stand 13.11.2026).",
+"8b":"🟡 Gartner via Blog. Kurse veraltet (Stand 13.11.2026).",
+"10":"✅ IFR / 🟡. Kurse veraltet (Stand 13.11.2026).",
+"11":"🟡/🔴. Kurse veraltet (Stand 13.11.2026).",
+"11b":"✅ Gartner. Kurse veraltet (Stand 13.11.2026).",
+};
+detail.innerHTML=`<h3>${r}. ${esc(trend.name)}</h3><p><b>Schlüsselzahl:</b> ${esc(trend.zahl)}</p><p><b>Im Depot stark vertreten:</b> ${esc(trend.depot||"–")}</p><p>${esc(TREND_FACTS[r]||"")}</p><p class="depot-note">${esc(TREND_NOTES[r]||"")}</p>`;
+    // Explizite Zuordnung Rang → Wertschöpfungskette (statt unzuverlässiger Textsuche)
+    const chainMap={"1":'KI',"4":'KI',"2":'Strom',"5":'Strom',"6":'Strom',"3":'Ruestung'};
+    const chain=chainMap[r];
+    if(chain==='KI'){ detail.innerHTML+=`<p class="depot-note">↓ Wertschöpfungskette <b>KI-Infrastruktur</b> weiter unten</p>`; document.getElementById('cardKI').hidden=false; }
+    else if(chain==='Strom'){ detail.innerHTML+=`<p class="depot-note">↓ Wertschöpfungskette <b>Strom / Netze</b> weiter unten</p>`; document.getElementById('cardStrom').hidden=false; }
+    else if(chain==='Ruestung'){ detail.innerHTML+=`<p class="depot-note">↓ Wertschöpfungskette <b>Rüstung</b> weiter unten</p>`; document.getElementById('cardRuestung').hidden=false; }
+    else{ detail.innerHTML+=`<p class="depot-note">Für diesen Trend gibt es keine eigene Wertschöpfungskette in der Research.</p>`; }
+    // Aktive Zeile markieren
+    document.querySelectorAll('#megatrendTable tbody tr').forEach(tr=>tr.style.background = tr.dataset.id===r ? 'color-mix(in srgb,var(--accent) 12%, transparent)' : '');
+    detail.hidden=false;
+  }
+
+  /* ---------- Tabelle: jede Zeile hat data-id="RANG", Klick-Listener ---------- */
+  document.querySelectorAll('#megatrendTable tbody tr').forEach(tr=>{
+    tr.onclick=()=> showTrendDetails(tr.dataset.id);
+  });
+
+  /* ---------- Initiale Kette anzeigen (Rang 1 = KI) ---------- */
+  showTrendDetails(1);
+  document.querySelector("#scoreTable tbody").innerHTML=SCORES.map(s=>`<tr><td class="num">${s[0]}</td><td><b>${esc(s[1])}</b></td><td class="num">${fmtNum(s[2],1)}</td><td>${esc(s[3])}</td><td>${esc(s[4])}</td></tr>`).join("");
+  document.querySelector("#hiddenTable tbody").innerHTML=HIDDEN.map(h=>`<tr><td><b>${esc(h[0])}</b></td><td>${esc(h[1])}</td><td>${esc(h[2])}</td></tr>`).join("");
+  document.querySelector("#bottleneckTable tbody").innerHTML=BOTTLENECKS.map(b=>`<tr><td><b>${esc(b[0])}</b></td><td>${esc(b[1])}</td><td class="num">${b[2]} / 5</td><td>${esc(b[3])}</td></tr>`).join("");
+  // Ketten-Texte befüllen
+  document.getElementById('chainKI').textContent=CHAINS.ki;
+  document.getElementById('chainStrom').textContent=CHAINS.strom;
+  document.getElementById('chainRuestung').textContent=CHAINS.ruestung;
+
+  /* ---------- Spieler (13F / Insider / Kongress / Übernahmen) ---------- */
+  function renderSummary(rows, tableId, noteId) {
+    if (!rows || !rows.length) {
+      document.querySelector(tableId+" tbody").innerHTML = `<tr><td colspan='6' class='note'>Keine Daten verfügbar.</td></tr>`;
+      return;
+    }
+    document.querySelector(tableId+" tbody").innerHTML = rows.map(r=>`
+      <tr>
+        <td><b>${esc(r.who||r.key||"–")}</b></td>
+        <td>${esc(r.firm||"–")}</td>
+        <td>${esc(r.period||"–")}</td>
+        <td class="num">${fmtNum(r.total_usd/1e9,1)} Mrd $</td>
+        <td class="num ${cls(r.buys_usd)}">${fmtNum(r.buys_usd/1e9,1)} / ${fmtNum(r.sells_usd/1e9,1)} Mrd $</td>
+        <td class="num">${r.n_moves??"–"}</td>
+      </tr>`).join("");
+    if (noteId) $(noteId).textContent = `Stand: ${esc(rows[0].period||"siehe Daten")}`;
+  }
+  renderSummary(D.players_13f_summary&&D.players_13f_summary.rows, "#playersSummaryTable", "#playersStand");
+
+  /* 13F-Konsens pro Wert */
+  document.querySelector("#consensusTable tbody").innerHTML=(D.players_13f_consensus&&D.players_13f_consensus.rows||[]).map(r=>`
+    <tr>
+      <td><b>${esc(r.asset||r.ticker||"–")}</b> <span class="mono small">(${esc(r.ticker||r.asset||"–")})</span></td>
+      <td class="num">${r.n_buy??"0"}</td>
+      <td class="num ${r.n_sell>0?"down":"up"}">${r.n_sell??"0"}</td>
+      <td class="num ${cls(r.net_usd)}">${fmtNum(r.net_usd/1e9,2)} Mrd $</td>
+      <td>${r.held??"–"}</td>
+      <td><span class="chip ${r.verdict&&r.verdict.includes("kauft")?"buy":(r.verdict&&r.verdict.includes("verkauft")?"sell":r.verdict?"hold":"")}">${esc(r.verdict||"–")}</span></td>
+    </tr>`).join("")||"<tr><td colspan='7' class='note'>Keine Konsens-Daten.</td></tr>";
+
+/* Impact-Tabelle: Akteure gruppieren nach Käufe − Verkäufe */
+renderPlayersImpactTable((D.players&&D.players.rows)||[]);
+
+/* Top 15 Trades nach Betrag */
+renderPlayersTopTable((D.players&&D.players.rows)||[]);
+
+/* Übernahme-/Politiker/Insider-Tabelle (manuell) */
+renderManualTable(D.manual||[]);
+
+/* playersBox befüllen: Zusammenfassung der Player-Aktivität */
+renderPlayersBox((D.players&&D.players.rows)||[]);
+
+/* Impact-Tabelle: Akteure gruppieren nach Käufe − Verkäufe */
+function renderPlayersImpactTable(rows) {
+    if (!rows || !rows.length) {
+      document.querySelector("#playersImpactTable tbody").innerHTML = `<tr><td colspan='5' class='note'>Keine Daten verfügbar.</td></tr>`;
+      return;
+    }
+    // Nach Betrag gruppieren: nach who + firm zusammenfassen
+    const map = new Map();
+    rows.forEach(r => {
+      const key = r.who + "|" + r.firm;
+      if (!map.has(key)) {
+        map.set(key, { who: r.who, firm: r.firm, buys_usd: 0, sells_usd: 0, n_moves: 0 });
+      }
+      const entry = map.get(key);
+      if (r.side === "Kauf" || r.side === "Aufstockt" || r.side === "Neu gekauft") {
+        entry.buys_usd += r.amount_usd;
+      } else if (r.side === "Verkauf" || r.side === "Reduziert") {
+        entry.sells_usd += r.amount_usd;
+      }
+      entry.n_moves += 1;
+    });
+    const entries = Array.from(map.entries());
+    entries.sort((a, b) => b[1].buys_usd - b[1].sells_usd - (a[1].buys_usd - a[1].sells_usd));
+    document.querySelector("#playersImpactTable tbody").innerHTML = entries.slice(0, 20).map(([k, e])=>`
+      <tr>
+        <td><b>${esc(e.who)}</b></td>
+        <td class="mono">${esc(e.firm)}</td>
+        <td class="num">${fmtNum((e.buys_usd - e.sells_usd)/1e9, 1)} Mrd $</td>
+        <td class="num">${fmtNum(e.buys_usd/1e9, 1)} Mrd $</td>
+        <td class="num">${fmtNum(e.sells_usd/1e9, 1)} Mrd $</td>
+        <td>${e.n_moves}</td>
+      </tr>`).join("")||`<tr><td colspan='5' class='note'>Keine Daten verfügbar.</td></tr>`;
+  }
+
+/* Top 15 Trades nach Betrag */
+function renderPlayersTopTable(rows) {
+    if (!rows || !rows.length) {
+      document.querySelector("#playersTopTable tbody").innerHTML = `<tr><td colspan='7' class='note'>Keine Daten verfügbar.</td></tr>`;
+      return;
+    }
+    const sorted = [...rows].sort((a, b) => b.amount_usd - a.amount_usd).slice(0, 15);
+    document.querySelector("#playersTopTable tbody").innerHTML = sorted.map(r=>`
+      <tr>
+        <td><b>${esc(r.who||"–")}</b></td>
+        <td class="mono">${esc(r.ticker||"–")}</td>
+        <td>${esc(r.action||"–")}</td>
+        <td class="num">${fmtNum(r.amount_usd/1e6,1)} Mio $</td>
+        <td class="num">${esc(r.weight?r.weight.toFixed(2)+"%":"–")}</td>
+        <td>${esc(r.period||r.date||"–")}</td>
+        <td><a href="${esc(r.link||"#")}" target="_blank" rel="noopener">Quelle</a></td>
+      </tr>`).join("")||`<tr><td colspan='7' class='note'>Keine Daten verfügbar.</td></tr>`;
+  }
+
+/* Übernahme-/Politiker/Insider-Tabelle (manuell) */
+function renderManualTable(manual) {
+    if (!manual || !manual.length) {
+      document.querySelector("#manualTable tbody").innerHTML = `<tr><td colspan='7' class='note'>Keine Meldungen.</td></tr>`;
+      return;
+    }
+    document.querySelector("#manualTable tbody").innerHTML = manual.map(m=>`
+    <tr>
+      <td><b>${esc(m.group||"–")}</b></td>
+      <td><b>${esc(m.who||"–")}</b></td>
+      <td class="mono">${esc(m.ticker||m.asset||"–")}</td>
+      <td>${esc(m.action||"–")}</td>
+      <td class="num">${fmtNum(m.amount_usd/1e6,1)} Mio $</td>
+      <td>${esc(m.date||"–")}</td>
+      <td>${esc(m.note||m.detail||"")}</td>
+    </tr>`).join("")||"<tr><td colspan='7' class='note'>Keine Meldungen.</td></tr>";
+  }
+
+function renderPlayersBox(rows) {
+    if (!rows || !rows.length) {
+        document.querySelector("#playersBox").innerHTML = `<div class="note">Keine Player-Daten verfügbar.</div>`;
+        return;
+    }
+    // Gruppiere nach who+firm, um Buffet, Coatue etc. zu bündeln
+    const map = new Map();
+    rows.forEach(r => {
+        const key = r.who + "|" + r.firm;
+        if (!map.has(key)) {
+            map.set(key, { who: r.who, firm: r.firm, total_usd: 0, n_moves: 0 });
+        }
+        const entry = map.get(key);
+        if (!entry) return;  // Safety check - should not happen
+        if (r.side === "Kauf" || r.side === "Aufstockt" || r.side === "Neu gekauft") {
+            entry.total_usd += r.amount_usd;
+            entry.n_moves += 1;
+        } else if (r.side === "Verkauf" || r.side === "Reduziert") {
+            entry.total_usd -= r.amount_usd;
+        }
+    });
+
+    // Sortiere nach Gesamtbetrag (absteigend)
+    const entries = Array.from(map.entries());
+    entries.sort((a, b) => b[1].total_usd - a[1].total_usd);
+
+    // Erstelle HTML-Tabellenzeilen
+    const tableRows = entries.slice(0, 20).map(([key, entry]) => {
+        return `<tr>
+            <td><b>${esc(entry.who)}</b></td>
+            <td class="mono">${esc(entry.firm)}</td>
+            <td class="num">${fmtNum(entry.total_usd/1e9, 1)} Mrd $</td>
+            <td class="num">${fmtNum(entry.n_moves, 0)}</td>
+            <td></td>
+            <td></td>
+            <td></td>
+        </tr>`;
+    });
+
+    document.querySelector("#playersBox").innerHTML = `
+        <h3>Player-Aktivität (13F / Insider / Kongress)</h3>
+        <div class="scroll">
+            <table id="playersSummaryTable" style="width:100%; border-collapse:collapse;">
+                <thead>
+                    <tr>
+                        <th>Wer</th>
+                        <th>Firma</th>
+                        <th class="num">Total Mrd. $</th>
+                        <th class="num">Anzahl Trades</th>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${tableRows.join("")}
+                </tbody>
+            </table>
+        </div>
+    `;
+}
+
+  /* Quartalszahlen (SEC) */
+  document.querySelector("#fundTable tbody").innerHTML=(D.fundamentals||[]).map(f=>`<tr><td><b>${esc(f.name)}</b></td><td>${esc(f.quarter||"–")}</td><td class="num">${fmtNum(f.revenue_bn_usd,1)}</td><td class="num ${cls(f.revenue_yoy)}">${f.revenue_yoy==null?"–":fmtNum(f.revenue_yoy,1)+" %"}</td><td class="num">${fmtNum(f.eps,2)}</td><td class="num">${f.op_margin==null?"–":fmtNum(f.op_margin,1)+" %"}</td></tr>`).join("")||"<tr><td colspan='6' class='note'>Keine SEC-Daten vorhanden (werden beim Wochen-Update gefüllt).</td></tr>";
+
+  /* News der Woche – Erwartungsbewertung mit Depot-Bezug & Kennzahlen */
+  const posNames=(D.positions||[]).map(p=>p.name);
+  const fundaByName={}; (D.fundamentals||[]).forEach(f=>{ if(f.name) fundaByName[f.name]=f; if(f.ticker) fundaByName[f.ticker]=f; });
+  const symMapNews=D.sym_map||{};
+  const heldChip=h=>h?"<span class='chip buy'>im Depot</span>":"";
+  $("#newsBox").innerHTML=(D.news||[]).slice(0,25).map(n=>{
+    const key=n.ticker||n.name;
+    const sym=symMapNews[key]||key;
+    const f=fundaByName[key]||fundaByName[sym]||fundaByName[n.name];
+    const held = posNames.includes(n.name)||posNames.includes(n.ticker||"");
+    let bew="";
+    if(f){
+      const mu=f.revenue_yoy==null?"–":f.revenue_yoy+" %";
+      const op=f.op_margin==null?"–":f.op_margin+" %";
+      bew=`Wirtschaftlich: Umsatz ${mu} (YoY), Op-Marge ${op}. Quartal: ${f.quarter||"–"}, eingereicht ${f.filed||"–"}.`;
+    } else {
+      bew="Keine Quartalszahlen in der Datei (werden beim Wochen-Update gefüllt).";
+    }
+    return `<p style="margin:6px 0">${n.link?`<a href="${esc(n.link)}" target="_blank" rel="noopener"><b>${esc(n.name)}</b>: ${esc(n.title)}</a>`:`<b>${esc(n.name)}</b>: ${esc(n.title)}`} <span class="small">(${esc((n.time||"").slice(0,10))}) ${heldChip(held)}</span><br><span class="note">${bew}</span></p>`;
+  }).join("")||"<p class='note'>Keine News in news.json.</p>";
+
+  /* Unterbewertet */
+  const renderVal=rows=>{
+    document.querySelector("#valueTable tbody").innerHTML=rows.map(v=>`<tr><td><b>${esc(v.name)}</b></td><td class="mono">${esc(v.ticker)}</td><td>${esc(v.tier||"–")}</td><td class="num">${fmtNum(v.pe,1)}</td><td class="num ${cls(v.upside)}">${fmtPct(v.upside)}</td><td>${esc(v.consensus||"–")}</td><td>${esc(v.why||"")}${v.risk?`<div class="note">Risiko: ${esc(v.risk)}</div>`:""}</td></tr>`).join("")||"<tr><td colspan='7' class='note'>Keine Kandidaten.</td></tr>";
+  };
+  makeSortable("valueTable",D.value||[],renderVal);
+  const ex=D.value_excluded||[];
+  $("#excludedBox").innerHTML=ex.length?ex.slice(0,20).map(x=>{const o=typeof x==="object"?x:{name:String(x)};return `<div>• <b>${esc(o.name||o.ticker||"?")}</b> – ${esc(o.reason||o.why||"")}</div>`;}).join(""):"Keine ausgeschlossenen Treffer in der Datei.";
+
+  /* Kennzahlen-Erklärung mit echten Werten */
+  $("#kpiExplain").innerHTML=`<div class="scroll"><table>
+    <tr><th>Kennzahl</th><th class="num">Dein Wert</th><th>Formel</th></tr>
+    <tr><td>Gesamtwert</td><td class="num">${fmtEUR(kpi.total_eur)}</td><td class="mono">Σ value_eur aller Positionen</td></tr>
+    <tr><td>Veränderung zur Vorwoche</td><td class="num ${cls(kpi.change_pct)}">${fmtPct(kpi.change_pct)} (${fmtEUR(kpi.change_eur)})</td><td class="mono">total / prev_total − 1</td></tr>
+    <tr><td>Bekannter Gewinn</td><td class="num ${cls(kpi.gain_known_eur)}">${fmtEUR(kpi.gain_known_eur)} (${fmtPct(kpi.gain_known_pct)})</td><td class="mono">Σ (Wert − Kaufwert), nur wo Kaufwert bekannt</td></tr>
+    <tr><td>Kaufwert (bekannt)</td><td class="num">${fmtEUR(kpi.cost_known_eur)}</td><td class="mono">Σ cost_eur</td></tr>
+    <tr><td>Halbleiter-Anteil</td><td class="num">${fmtPct(kpi.semi_share)}</td><td class="mono">Halbleiter-Wert / Gesamt</td></tr>
+    <tr><td>Top-5-Anteil</td><td class="num">${fmtPct(kpi.top5_share)}</td><td class="mono">Σ Gewicht der 5 größten</td></tr>
+    <tr><td>Live-Positionen</td><td class="num">${kpi.n_live} / ${kpi.n_positions}</td><td class="mono">Anzahl mit Live-Kurs</td></tr>
+    <tr><td>Kleinpositionen (&lt; 50 €)</td><td class="num">${kpi.n_small}</td><td class="mono">Anzahl</td></tr>
+  </table></div>`;
+  // Automatische Kennzahlen-Tabelle pro Portfolio-Wert / Empfehlung
+  // nutzt fundamentals für KGV/Revenue/OpMarge, advice für Upside/Kursziel
+  const posByName={};
+  (DATA.positions||[]).forEach(p=>{ if(p.name) posByName[p.name]=p; });
+  const advMap={};
+  (DATA.advice||[]).forEach(a=>{ if(a.name) advMap[a.name]=a; });
+  const symMapKpi=DATA.sym_map||{};
+  const fundaMap={};
+  (DATA.fundamentals||[]).forEach(f=>{ if(f.ticker) fundaMap[f.ticker]=f; if(f.name) fundaMap[f.name]=f; });
+  const kpiRows = [];
+  // Portfolio-Positionen
+  (DATA.positions||[]).forEach(p=>{
+    const key=p.name||"";
+    const f=fundaMap[key]||fundaMap[symMapKpi[key]||""];
+    const a=advMap[key];
+    // KGV aus fundamentals falls verfügbar (EPS > 0: KGV = Kurs / EPS)
+    let pe = "–";
+// KGV aus value.json oder fundamentals (EPS > 0 → KGV = Kurs/EPS)
+    const vEntry = (DATA.value||[]).find(v => v.ticker === (symMapKpi[key]||"") || v.name === key);
+    if (vEntry && vEntry.pe) pe = fmtNum(vEntry.pe, 1);
+    else if (f && f.eps && f.eps > 0 && p.price) pe = fmtNum(p.price / f.eps, 1);
+    kpiRows.push(`<tr>
+      <td><b>${esc(p.name||"–")}</b> (${esc(p.sector||"–")})</td>
+      <td class="num">${pe}</td>
+      <td class="num ${a&&a.upside!==undefined?cls(a.upside):""}">${a?fmtPct(a.upside):"–"}</td>
+      <td>${a?fmtNum(a.target_usd||"–"):"–"}</td>
+      <td>${f?fmtNum(f.revenue_yoy,1)+" % YoY":"–"}</td>
+      <td>${f?fmtNum(f.op_margin,1)+" %":"–"}</td>
+      <td>${a?a.decision:"–"}</td>
+    </tr>`);
+  });
+  // Empfehlungen (neue Käufe)
+  (DATA.advice||[]).forEach(a=>{
+    const key=a.name||"";
+    const f=fundaMap[key]||fundaMap[symMapKpi[key]||""];
+    let pe = "–";
+    const vEntry = (DATA.value||[]).find(v => v.ticker === (symMapKpi[key]||"") || v.name === key);
+    if (vEntry && vEntry.pe) pe = fmtNum(vEntry.pe, 1);
+    else if (f && f.eps && f.eps > 0 && posByName[key] && posByName[key].price) pe = fmtNum(posByName[key].price / f.eps, 1);
+    kpiRows.push(`<tr>
+      <td><b>${esc(a.name)}</b> (Empfehlung)</td>
+      <td class="num">${pe}</td>
+      <td class="num ${a.upside!==undefined?cls(a.upside):""}">${fmtPct(a.upside)}</td>
+      <td>${fmtNum(a.target_usd||"–")}</td>
+      <td>${f?fmtNum(f.revenue_yoy,1)+" % YoY":"–"}</td>
+      <td>${f?fmtNum(f.op_margin,1)+" %":"–"}</td>
+      <td>${a.decision||"–"}</td>
+    </tr>`);
+  });
+  $("#kpiExplain").innerHTML+=`<div class="card"><h3>Kennzahlen: Portfolio &amp; Empfehlungen</h3>
+    <div class="scroll"><table><thead><tr><th>Unternehmen / Entscheidung</th><th class="num">KGV</th><th class="num">Upside %</th><th>Kursziel $</th><th>Umsatz YoY %</th><th>Op. Marge %</th><th>Entscheidung</th></tr></thead><tbody>${kpiRows.join("")||"<tr><td colspan='7' class='note'>Keine Daten.</td></tr>"}</tbody></table></div></div>`;
+  loadLive();
+}
+
+/* ---------- Live-Kurse (Server-Abruf, Yahoo) ---------- */
+async function loadLive(){
+  try{
+    const r=await fetch("/api/live?_="+Date.now(),{cache:"no-store"});
+    const d=await r.json();
+    const bySym={}; (d.quotes||[]).forEach(q=>bySym[q.symbol]=q);
+    const top=(DATA.top||[]).slice(0,12);
+    let shown=0;
+    const symMap=DATA.sym_map||{};
+    const html=top.map(t=>{
+      const sec=t.name;
+      const symbol=symMap[sec]||sec;
+      const q=bySym[symbol]||bySym[(symbol||"").toUpperCase()];
+      if(!q) return "";
+      shown++;
+      return `<tr><td><b>${esc(t.name)}</b> <span class="mono small">${esc(symbol)}</span></td><td class="num">${fmtNum(q.price,2)} <span class="small">${esc(q.currency||"")}</span></td><td class="num ${cls(q.change)}">${arrow(q.change)} ${fmtPct(q.change)}</td><td class="num">${fmtPct(t.weight)}</td></tr>`;
+    }).join("");
+    $("#liveBody").innerHTML=html||"<tr><td colspan='4' class='note'>Aktuell keine Live-Kurse verfügbar (Yahoo antwortet nicht oder keine Ticker hinterlegt).</td></tr>";
+    const t=d.as_of?new Date(d.as_of):new Date();
+    $("#liveStamp").textContent=`Live • ${t.toLocaleTimeString("de-DE")} • nächste Aktualisierung in 60 s`;
+    $("#liveFoot").textContent=shown?`${shown} Kurse live (Yahoo Finance, Server-Cache 60 s). Fehlende Werte: Börse geschlossen oder kein Ticker in holdings.json.`:(d.note||"");
+  }catch(e){
+    $("#liveStamp").textContent="Live-Kurse nicht erreichbar";
+    $("#liveBody").innerHTML="<tr><td colspan='4' class='note'>Live-Abruf fehlgeschlagen: "+esc(e.message)+"</td></tr>";
+  }
+}
+
+/* ---------- Refresh-Button (Kennzahlen-Tab) ---------- */
+$("#refreshBtn").onclick=async()=>{
+  const btn=$("#refreshBtn"); btn.disabled=true; $("#refreshInfo").textContent="Prüfe …";
+  try{
+    const r=await fetch("/api/refresh",{method:"POST"});
+    const d=await r.json();
+    $("#refreshInfo").textContent=d.message||"Fertig.";
+    if(d.ok) await loadAll();
+  }catch(e){ $("#refreshInfo").textContent="Fehler: "+e.message; }
+  btn.disabled=false;
+};
+
+/* ---------- Auto-Refresh: Live alle 60 s, Daten alle 15 min ---------- */
+loadAll();
+setInterval(loadLive,60000);
+setInterval(loadAll,15*60*1000);
+</script>
+</body>
+</html>

@@ -117,6 +117,17 @@ python gmail_monitor.py --summary   # Sofortige Tageszusammenfassung erzeugen (o
 - Stelle sicher, dass im Gmail-Konto Labels existieren, die mit den Schlüsselwörtern übereinstimmen (z.B. ein Label namens "Rechnung", "Abo", "Steuer").
 - Die Labels müssen vom Nutzer selbst erstellt worden sein (Systemlabels wie "Inbox" werden ignoriert).
 
+**Zusammenfassung schlägt fehl / Summary leer:**
+- Der Agent benötigt die behebbaren Bugs aus Version 1.2 (2026-12-11) — sie sind bereits in `gmail_monitor.py` enthalten.
+- Details: Changelog und Debugging-Bericht in `PROJECT.md` (Abschnitt 13 / 13b).
+
+**Änderungen Version 1.2 (2026-12-11):**
+- Neue Methode `_sender_display()` für die Zusammenfassung (Absender-Anzeige).
+- Korrektur der Datumsberechnung in der Zusammenfassung (`internal_date` direkt verwenden).
+- `deadlines` werden als ISO-Strings gespeichert (JSON-kompatibel).
+- Label-Cache (`_labels_cache`, `_labels_fetched_at`) wird initialisiert.
+- `_record_daily_emails()` gibt die E-Mail-Liste zurück.
+
 ## Lizenz
 
 MIT
