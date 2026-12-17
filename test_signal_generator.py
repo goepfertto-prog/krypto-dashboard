@@ -153,3 +153,20 @@ def test_trend_strategy_long_und_short():
     s2 = sg.check_trend_strategy(df2, 'XAUUSD', '1d')
     assert s2 and s2['direction'] == 'SHORT' and s2['target_3'] < s2['entry'] < s2['stop_loss']
     assert sg.check_trend_strategy(df.iloc[:200], 'X', '1d') is None  # zu wenig Daten
+
+
+def test_nur_fertige_kerzen():
+    import pandas as pd
+    import signal_generator as sg
+    krypto = pd.DataFrame({'timestamp': pd.to_datetime(['2026-12-16', '2026-12-17']), 'close': [1, 2]})
+    # 17.12. 09:00 UTC: heutige Krypto-Kerze läuft noch -> weg
+    assert len(sg.nur_fertige_kerzen(krypto, 'CRYPTO', pd.Timestamp('2026-12-17 09:00', tz='UTC'))) == 1
+    # 18.12. 00:05 UTC: Kerze vom 17. ist fertig -> bleibt
+    assert len(sg.nur_fertige_kerzen(krypto, 'CRYPTO', pd.Timestamp('2026-12-18 00:05', tz='UTC'))) == 2
+    aktie = pd.DataFrame({'timestamp': pd.DatetimeIndex(['2026-12-16', '2026-12-17']).tz_localize('America/New_York'), 'close': [1, 2]})
+    # 21:30 UTC = 16:30 ET -> US-Kerze fertig
+    assert len(sg.nur_fertige_kerzen(aktie, 'STOCK', pd.Timestamp('2026-12-17 21:30', tz='UTC'))) == 2
+    # 20:00 UTC = 15:00 ET -> Handel läuft noch
+    assert len(sg.nur_fertige_kerzen(aktie, 'STOCK', pd.Timestamp('2026-12-17 20:00', tz='UTC'))) == 1
+    # Gold: 21:30 UTC = 16:30 ET -> Futures-Tag noch offen (Schluss 17:00 ET)
+    assert len(sg.nur_fertige_kerzen(aktie, 'COMMODITY', pd.Timestamp('2026-12-17 21:30', tz='UTC'))) == 1

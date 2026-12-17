@@ -382,6 +382,27 @@ def check_breakout_strategy(df: pd.DataFrame, symbol: str, timeframe: str) -> di
     return None
 
 
+# Tageskerzen-Schluss je Markt (Zeitzone, Stunde): nur fertige Kerzen auswerten,
+# sonst kann ein Ausbruch bis Kerzenschluss wieder verschwinden (Backtest nutzt nur fertige Kerzen).
+KERZENSCHLUSS = {
+    'CRYPTO': ('UTC', 24.0),                    # Binance/Yahoo-Tageskerze endet 00:00 UTC
+    'STOCK': ('America/New_York', 16.25),       # US-Börsenschluss 16:00 ET + 15 Min Puffer
+    'COMMODITY': ('America/New_York', 17.25),   # Futures-Tagesschluss 17:00 ET + 15 Min Puffer
+}
+
+
+def nur_fertige_kerzen(df: pd.DataFrame, asset_class: str, jetzt=None) -> pd.DataFrame:
+    """Entfernt die letzte Tageskerze, solange sie noch nicht geschlossen ist."""
+    if df is None or df.empty or 'timestamp' not in df.columns or asset_class not in KERZENSCHLUSS:
+        return df
+    tz, stunde = KERZENSCHLUSS[asset_class]
+    ts = pd.Timestamp(df['timestamp'].iloc[-1])
+    ts = ts.tz_localize(tz) if ts.tzinfo is None else ts.tz_convert(tz)
+    schluss = ts.normalize() + pd.Timedelta(hours=stunde)
+    jetzt = jetzt if jetzt is not None else pd.Timestamp.now(tz='UTC')
+    return df if jetzt >= schluss else df.iloc[:-1].reset_index(drop=True)
+
+
 def check_trend_strategy(df: pd.DataFrame, symbol: str, timeframe: str) -> dict | None:
     """Trend 55/200: Schluss über 55-Tage-Hoch und über SMA200 -> LONG (Spiegelbild SHORT).
     Stop 2xATR, Ziel 4xATR. Gleiche Regel wie projects/trading-strategie/backtest_trend.py
@@ -740,6 +761,7 @@ def scan_asset_class(asset_class: str, symbols: list, scanner: MultiAssetScanner
             if symbol in commodity_yf_symbols:
                 name, yf_symbol = commodity_yf_symbols[symbol]
                 df = scanner.fetch_commodity_data(name, yf_symbol)
+                df = nur_fertige_kerzen(df, 'COMMODITY')
                 if df is not None and not df.empty:
                     commodity_dfs[yf_symbol] = df
                     time.sleep(0.3)
@@ -794,6 +816,7 @@ def scan_asset_class(asset_class: str, symbols: list, scanner: MultiAssetScanner
                 # Symbol für Signal überschreiben
                 symbol = signal_symbol
 
+            df = nur_fertige_kerzen(df, asset_class)
             if df is None or df.empty or len(df) < 30:
                 logger.warning(f"  ✗ {symbol}: Unzureichende Daten")
                 continue
