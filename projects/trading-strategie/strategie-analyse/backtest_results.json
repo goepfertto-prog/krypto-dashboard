@@ -1,0 +1,86 @@
+{
+  "generated_at": "2026-12-11T16:05:46",
+  "note": "Echter Backtest auf yfinance-Historie. Entry erst in Folgekerze. Kosten/Slippage im Return enthalten. Keine Empfehlung.",
+  "results": {
+    "CRYPTO": {
+      "breakout_alt": {
+        "n": 232,
+        "win_rate": 67.2,
+        "profit_factor": 0.86,
+        "expectancy_r": -0.042,
+        "sharpe": -1.06,
+        "max_dd_r": 11.72,
+        "avg_rr": 0.42
+      },
+      "breakout_neu_candlestick": {
+        "n": 66,
+        "win_rate": 69.7,
+        "profit_factor": 1.01,
+        "expectancy_r": 0.003,
+        "sharpe": 0.07,
+        "max_dd_r": 6.08,
+        "avg_rr": 0.44
+      }
+    },
+    "STOCK": {
+      "earnings_alt": {
+        "n": 89,
+        "win_rate": 58.4,
+        "profit_factor": 1.42,
+        "expectancy_r": 0.185,
+        "sharpe": 2.51,
+        "max_dd_r": 4.97,
+        "avg_rr": 1.01
+      },
+      "earnings_neu_pead_trend": {
+        "n": 60,
+        "win_rate": 43.3,
+        "profit_factor": 0.87,
+        "expectancy_r": -0.074,
+        "sharpe": -0.94,
+        "max_dd_r": 12.3,
+        "avg_rr": 1.14
+      }
+    },
+    "FOREX": {
+      "bos_alt": {
+        "n": 251,
+        "win_rate": 34.7,
+        "profit_factor": 0.9,
+        "expectancy_r": -0.071,
+        "sharpe": -0.75,
+        "max_dd_r": 46.83,
+        "avg_rr": 1.69
+      },
+      "bos_neu_smc": {
+        "n": 308,
+        "win_rate": 36.7,
+        "profit_factor": 0.79,
+        "expectancy_r": -0.158,
+        "sharpe": -1.83,
+        "max_dd_r": 64.18,
+        "avg_rr": 1.35
+      }
+    },
+    "COMMODITY": {
+      "meanrev_alt_single": {
+        "n": 37,
+        "win_rate": 2.7,
+        "profit_factor": 0.0,
+        "expectancy_r": -0.47,
+        "sharpe": -37.05,
+        "max_dd_r": 17.1,
+        "avg_rr": 0.02
+      },
+      "pairs_neu_zscore": {
+        "n": 42,
+        "win_rate": 26.2,
+        "profit_factor": 1.72,
+        "expectancy_r": 0.107,
+        "sharpe": 2.54,
+        "max_dd_r": 2.33,
+        "avg_rr": 4.85
+      }
+    }
+  }
+}

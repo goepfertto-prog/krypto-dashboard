@@ -1,11 +1,11 @@
 """Mehrjahres-Backtest (10 Jahre, taeglich) mit getrenntem Test-Zeitraum.
 Erste 60% = Einstellung (in-sample), letzte 40% = ungesehener Test (out-of-sample).
-Nutzt die Logik/Kosten aus strategyanalyst/backtest_real.py. Aufruf: python backtest_walkforward.py
+Nutzt die Logik/Kosten aus strategie-analyse/backtest_real.py. Aufruf: python backtest_walkforward.py
 """
 import json, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent.parent / "strategyanalyst"))
+sys.path.insert(0, str(HERE / "strategie-analyse"))
 import backtest_real as b
 
 # Breite Liste inkl. schwacher Werte, um Auswahl-Verzerrung zu senken

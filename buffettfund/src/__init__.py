@@ -1,1 +1,0 @@
-# BUFFETTFUND - Educational Stock-Research & Paper-Trading Simulator

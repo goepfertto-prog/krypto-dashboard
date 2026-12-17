@@ -4,7 +4,7 @@ Eine feste Einstellung (nichts optimiert). 60% Einstellung / 40% ungesehener Tes
 import json, sys
 from pathlib import Path
 HERE = Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parent.parent / "strategyanalyst"))
+sys.path.insert(0, str(HERE / "strategie-analyse"))
 import backtest_real as b
 
 b.MAX_HOLD.update({"FOREX": 60, "CRYPTO": 60, "COMMODITY": 60})
