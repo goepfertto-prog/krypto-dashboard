@@ -212,18 +212,25 @@ Patterns: {pattern_str}
 
 
 def signal_ist_gueltig(signal: dict) -> tuple:
-    """Prüfe, dass Target 3 in die Signal-Richtung zeigt (LONG: über Entry, SHORT: unter Entry)."""
+    """Prüfe die Reihenfolge der Preise: LONG Stop < Entry < Target 3, SHORT Target 3 < Entry < Stop."""
     direction = signal.get('direction', '')
     entry = signal.get('entry')
     target_3 = signal.get('target_3')
-    if entry is None or target_3 is None:
-        return False, "fehlendes Entry oder Target 3"
-    if entry <= 0 or target_3 <= 0:
-        return False, f"Entry oder Target 3 nicht positiv (Entry={entry}, Target3={target_3})"
+    stop = signal.get('stop_loss')
+    if entry is None or target_3 is None or stop is None:
+        return False, "fehlendes Entry, Stop oder Target 3"
+    if entry <= 0 or target_3 <= 0 or stop <= 0:
+        return False, f"Entry, Stop oder Target 3 nicht positiv (Entry={entry}, Stop={stop}, Target3={target_3})"
+    if direction not in ('LONG', 'SHORT'):
+        return False, f"unbekannte Richtung {direction!r}"
     if direction == 'LONG' and not target_3 > entry:
         return False, f"LONG Target 3 ({target_3}) muss über Entry ({entry}) liegen"
     if direction == 'SHORT' and not target_3 < entry:
         return False, f"SHORT Target 3 ({target_3}) muss unter Entry ({entry}) liegen"
+    if direction == 'LONG' and not stop < entry:
+        return False, f"LONG Stop ({stop}) muss unter Entry ({entry}) liegen"
+    if direction == 'SHORT' and not stop > entry:
+        return False, f"SHORT Stop ({stop}) muss über Entry ({entry}) liegen"
     return True, ""
 
 
@@ -231,7 +238,7 @@ def send_signal(signal: dict):
     """Send signal via NTFY or console output"""
     ok, grund = signal_ist_gueltig(signal)
     if not ok:
-        logger.warning(f"⛔ Signal verworfen (ungültiges Target 3): {signal.get('symbol')} {signal.get('direction')} — {grund}")
+        logger.warning(f"⛔ Signal verworfen (Stop/Target falsch): {signal.get('symbol')} {signal.get('direction')} — {grund}")
         return
     title = f"{signal['direction']} {str(signal['symbol']).split(chr(10))[0]} @ {signal['confidence']*100:.0f}%"
 
@@ -493,10 +500,16 @@ def check_earnings_momentum_strategy(df: pd.DataFrame, symbol: str, timeframe: s
                 # 20-Tage SMA als Stop (OHNE Trendfilter: Close > SMA20 entfernt!)
                 sma_20 = df['close'].rolling(window=20).mean().iloc[-1]
                 stop_loss = sma_20 * 0.995  # Leicht unter SMA
+                # Seit der Trendfilter weg ist, kann der Kurs UNTER dem SMA20 liegen -> Stop läge über
+                # dem Einstieg (z. B. JPM 18.12.2026: Entry 300.90, Stop 310.29). So ein Trade ist
+                # unmöglich, daher kein Signal.
+                if not stop_loss < current_price:
+                    return None
 
                 # Target: Multiple des aktuellen Preises basierend auf Historico
                 target_1 = current_price * 1.05
                 target_2 = current_price * 1.10
+                rr = (target_2 - current_price) / (current_price - stop_loss)
 
                 signal = {
                     'symbol': symbol,
@@ -505,7 +518,7 @@ def check_earnings_momentum_strategy(df: pd.DataFrame, symbol: str, timeframe: s
                     'entry': round(current_price, 2),
                     'stop_loss': round(stop_loss, 2),
                     'target_3': round(target_2, 2),
-                    'risk_reward_ratio': round(1.5, 2),
+                    'risk_reward_ratio': round(rr, 2),  # echt berechnet statt fest 1.5
                     'confidence': 0.72,
                     'patterns_voted': [{'type': 'Momentum Candle', 'strength': 'strong_close'}],
                     'strategy': STRATEGY_CONFIG['STOCK']['best'],

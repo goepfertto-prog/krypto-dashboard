@@ -174,9 +174,33 @@ def test_nur_fertige_kerzen():
 
 def test_signal_ist_gueltig():
     import signal_generator as sg
-    assert sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': 110})[0]
-    assert sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'target_3': 90})[0]
-    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': 90})[0]
-    assert not sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'target_3': 110})[0]
-    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'target_3': -5})[0]
-    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': None, 'target_3': 110})[0]
+    assert sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'stop_loss': 95, 'target_3': 110})[0]
+    assert sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'stop_loss': 105, 'target_3': 90})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'stop_loss': 95, 'target_3': 90})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'stop_loss': 105, 'target_3': 110})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'stop_loss': 95, 'target_3': -5})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': None, 'stop_loss': 95, 'target_3': 110})[0]
+    # Stop auf der falschen Seite (Fall JPM 18.12.2026)
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 300.9, 'stop_loss': 310.29, 'target_3': 330.99})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'SHORT', 'entry': 100, 'stop_loss': 95, 'target_3': 90})[0]
+    assert not sg.signal_ist_gueltig({'direction': 'LONG', 'entry': 100, 'stop_loss': None, 'target_3': 110})[0]
+
+
+def test_earnings_momentum_kein_signal_wenn_stop_ueber_entry():
+    """Kurs unter SMA20 -> Stop (SMA20) läge über dem Einstieg -> kein Signal."""
+    from signal_generator import check_earnings_momentum_strategy
+    base = [(110, 111, 109, 110)] * 29
+    base.append((100, 105, 100, 104))  # +4 % gegenüber Vortag 100? Vortag 110 -> wird unten angepasst
+    base[-2] = (100, 101, 99, 100)
+    df = make_df(base)
+    assert check_earnings_momentum_strategy(df, 'JPM', '1d') is None
+
+
+def test_earnings_momentum_rr_berechnet():
+    from signal_generator import check_earnings_momentum_strategy
+    base = [(100, 101, 99, 100)] * 29
+    base.append((100, 105, 100, 104))
+    sig = check_earnings_momentum_strategy(make_df(base), 'AAPL', '1d')
+    assert sig and 0 < sig['stop_loss'] < sig['entry'] < sig['target_3']
+    rr = (sig['target_3'] - sig['entry']) / (sig['entry'] - sig['stop_loss'])
+    assert abs(sig['risk_reward_ratio'] - rr) < 0.05
