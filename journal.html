@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Signal-Journal</title>
+<style>
+:root{--bg:#0d1117;--panel:#161b22;--panel2:#21262d;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--green:#3fb950;--red:#f85149;--blue:#58a6ff;--yellow:#d29922}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;font-size:14px}
+header{padding:16px 16px 8px}
+h1{font-size:20px;margin:0 0 4px}
+.muted{color:var(--muted);font-size:12px}
+.wrap{padding:0 16px 24px;max-width:1100px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin:12px 0}
+.tile{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px}
+.tile b{display:block;font-size:20px;margin-top:4px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0 12px}
+.bar button{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:14px;padding:5px 12px;font-size:13px;cursor:pointer}
+.bar button.on{border-color:var(--blue);color:var(--blue)}
+h2{font-size:15px;margin:18px 0 8px}
+.tbl{overflow-x:auto;border:1px solid var(--border);border-radius:8px}
+table{border-collapse:collapse;width:100%;min-width:640px}
+th,td{padding:7px 9px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th{background:var(--panel);color:var(--muted);font-weight:600;font-size:12px}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),td.l,th.l{text-align:left}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:12px;font-weight:600}
+.win{background:rgba(63,185,80,.15);color:var(--green)}
+.loss{background:rgba(248,81,73,.15);color:var(--red)}
+.timeout{background:rgba(210,153,34,.15);color:var(--yellow)}
+.pending{background:rgba(88,166,255,.15);color:var(--blue)}
+.LONG{color:var(--green)}.SHORT{color:var(--red)}
+.pos{color:var(--green)}.neg{color:var(--red)}
+.note{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:16px;color:var(--muted);font-size:12px;line-height:1.5}
+#err{color:var(--red)}
+</style>
+</head>
+<body>
+<header>
+  <h1>Signal-Journal</h1>
+  <div class="muted" id="stand">Lade …</div>
+</header>
+<div class="wrap">
+  <div id="err"></div>
+  <div class="tiles" id="tiles"></div>
+  <div class="bar" id="filter"></div>
+  <h2>Je Strategie</h2>
+  <div class="tbl"><table id="strat"></table></div>
+  <h2>Alle Signale</h2>
+  <div class="tbl"><table id="list"></table></div>
+  <div class="note">
+    Paper-Trading: Hier steht, was die Signale theoretisch gebracht hätten. Deine echten Trades sind nicht enthalten.<br>
+    <b>Gewinn</b> = Ziel zuerst erreicht · <b>Verlust</b> = Stop zuerst (oder beides am selben Tag) · <b>Zeit abgelaufen</b> = nach 60 Tagen keins von beiden · <b>offen</b> = läuft noch.<br>
+    Gezählt wird erst ab dem Neustart am 17.12.2026, 09:31 Uhr. Ältere Einträge stammen aus dem alten, fehlerhaften System.
+    Die Auswertung läuft nach jedem Scan (ca. 08:00 und 22:30 Uhr). Keine Anlageberatung.
+  </div>
+</div>
+<script>
+const START = "2026-12-17 09:31";
+const LOG = "projects/engine/core_engine/signal_log.jsonl";
+const STATS = "projects/trading-strategie/paper_stats.json";
+const LABEL = {win:"Gewinn", loss:"Verlust", timeout:"Zeit abgelaufen", pending:"offen"};
+let rows = [], filt = "alle";
+
+const num = (v, d) => (v == null || isNaN(v)) ? "–" : Number(v).toLocaleString("de-DE", {maximumFractionDigits: d ?? (Math.abs(v) < 1 ? 6 : 2)});
+const pct = v => v == null ? "–" : `<span class="${v >= 0 ? "pos" : "neg"}">${v > 0 ? "+" : ""}${num(v, 2)} %</span>`;
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const datum = s => { const m = String(s).match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d)/); return m ? `${m[3]}.${m[2]}. ${m[4]}` : esc(s); };
+
+function stats(list) {
+  const s = {win:0, loss:0, timeout:0, pending:0, sum:0};
+  list.forEach(r => { s[r.outcome] = (s[r.outcome] || 0) + 1; if (r.ret_pct != null) s.sum += r.ret_pct; });
+  const done = s.win + s.loss + s.timeout;
+  s.quote = done ? s.win / done * 100 : null; s.done = done;
+  return s;
+}
+
+function render() {
+  const list = rows.filter(r => filt === "alle" || r.strategy === filt);
+  const s = stats(list);
+  document.getElementById("tiles").innerHTML = [
+    ["Signale", list.length], ["offen", s.pending], ["abgeschlossen", s.done],
+    ["Trefferquote", s.quote == null ? "–" : num(s.quote, 0) + " %"],
+    ["Summe Ergebnis", s.done ? pct(s.sum) : "–"]
+  ].map(([k, v]) => `<div class="tile"><span class="muted">${k}</span><b>${v}</b></div>`).join("");
+
+  const strats = [...new Set(rows.map(r => r.strategy))];
+  document.getElementById("filter").innerHTML = ["alle", ...strats].map(k =>
+    `<button class="${k === filt ? "on" : ""}" data-k="${esc(k)}">${k === "alle" ? "Alle Strategien" : esc(k)}</button>`).join("");
+  document.querySelectorAll("#filter button").forEach(b => b.onclick = () => { filt = b.dataset.k; render(); });
+
+  document.getElementById("strat").innerHTML =
+    `<tr><th class="l">Strategie</th><th>Signale</th><th>Gewinn</th><th>Verlust</th><th>Zeit abgel.</th><th>offen</th><th>Trefferquote</th><th>Summe</th></tr>` +
+    strats.map(k => { const t = stats(rows.filter(r => r.strategy === k));
+      return `<tr><td>${esc(k)}</td><td>${t.win + t.loss + t.timeout + t.pending}</td><td>${t.win}</td><td>${t.loss}</td><td>${t.timeout}</td><td>${t.pending}</td><td>${t.quote == null ? "–" : num(t.quote, 0) + " %"}</td><td>${t.done ? pct(t.sum) : "–"}</td></tr>`; }).join("");
+
+  document.getElementById("list").innerHTML =
+    `<tr><th class="l">Datum</th><th class="l">Wert</th><th class="l">Richtung</th><th>Einstieg</th><th>Stop</th><th>Ziel</th><th>R:R</th><th class="l">Ergebnis</th><th>Ausstieg</th><th>Ergebnis %</th><th class="l">Strategie</th></tr>` +
+    (list.length ? list.map(r => `<tr><td>${datum(r.timestamp)}</td><td><b>${esc(r.symbol)}</b></td><td class="l ${esc(r.direction)}">${esc(r.direction)}</td>
+      <td>${num(r.entry)}</td><td>${num(r.stop_loss)}</td><td>${num(r.target_3)}</td><td>${r.risk_reward_ratio == null ? "–" : "1:" + num(r.risk_reward_ratio, 2)}</td>
+      <td class="l"><span class="pill ${esc(r.outcome)}">${LABEL[r.outcome] || esc(r.outcome)}</span></td><td>${num(r.exit)}</td><td>${pct(r.ret_pct)}</td><td class="l muted">${esc(r.strategy)}</td></tr>`).join("")
+      : `<tr><td colspan="11" class="l muted">Noch keine Signale.</td></tr>`);
+}
+
+(async () => {
+  try {
+    const t = Date.now();
+    const [log, st] = await Promise.all([
+      fetch(`${LOG}?t=${t}`).then(r => { if (!r.ok) throw new Error("Signal-Log nicht ladbar (" + r.status + ")"); return r.text(); }),
+      fetch(`${STATS}?t=${t}`).then(r => r.ok ? r.json() : null).catch(() => null)
+    ]);
+    rows = log.split("\n").filter(Boolean).map(l => { try { return JSON.parse(l); } catch { return null; } })
+      .filter(r => r && String(r.timestamp) >= START && ["win","loss","timeout","pending"].includes(r.outcome))
+      .sort((a, b) => String(b.timestamp).localeCompare(String(a.timestamp)));
+    document.getElementById("stand").textContent = "Auswertung zuletzt: " + (st && st.stand ? datum(st.stand).replace(/<[^>]*>/g, "") + " Uhr" : "unbekannt");
+    render();
+  } catch (e) {
+    document.getElementById("err").textContent = "Fehler: " + e.message;
+    document.getElementById("stand").textContent = "";
+  }
+})();
+</script>
+</body>
+</html>

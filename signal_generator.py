@@ -28,6 +28,25 @@ sys.path.insert(0, str(ENGINE_ROOT))
 SIGNAL_LOG_PATH = PROJECT_ROOT / "projects" / "engine" / "core_engine" / "signal_log.jsonl"
 
 
+def ist_schon_offen(eintrag: dict, pfad=None) -> bool:
+    """True, wenn dasselbe Signal (Symbol, Richtung, Strategie, Entry, Stop, Ziel) schon offen im Log steht."""
+    pfad = pfad or SIGNAL_LOG_PATH
+    felder = ('symbol', 'direction', 'strategy', 'entry', 'stop_loss', 'target_3')
+    schluessel = tuple(eintrag.get(k) for k in felder)
+    try:
+        with open(pfad, encoding='utf-8') as f:
+            for zeile in f:
+                try:
+                    r = json.loads(zeile)
+                except ValueError:
+                    continue
+                if r.get('outcome') == 'pending' and tuple(r.get(k) for k in felder) == schluessel:
+                    return True
+    except FileNotFoundError:
+        pass
+    return False
+
+
 def log_signal(signal: dict, outcome: str = "pending"):
     """Append a signal entry to signal_log.jsonl so the dashboard can compute performance.
 
@@ -48,6 +67,9 @@ def log_signal(signal: dict, outcome: str = "pending"):
         'patterns_voted': signal.get('patterns_voted', []),
         'outcome': outcome,
     }
+    if ist_schon_offen(log_entry):
+        logger.info(f"Signal schon offen im Log, nicht doppelt gespeichert: {log_entry['symbol']} {log_entry['direction']}")
+        return
     try:
         SIGNAL_LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
         with open(SIGNAL_LOG_PATH, 'a', encoding='utf-8') as f:

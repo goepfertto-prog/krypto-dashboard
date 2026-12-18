@@ -204,3 +204,15 @@ def test_earnings_momentum_rr_berechnet():
     assert sig and 0 < sig['stop_loss'] < sig['entry'] < sig['target_3']
     rr = (sig['target_3'] - sig['entry']) / (sig['entry'] - sig['stop_loss'])
     assert abs(sig['risk_reward_ratio'] - rr) < 0.05
+
+
+def test_gleiches_offenes_signal_nur_einmal(tmp_path):
+    import json, signal_generator as sg
+    log = tmp_path / "log.jsonl"
+    e = {'symbol': 'JPM', 'direction': 'LONG', 'strategy': 'X', 'entry': 100, 'stop_loss': 95, 'target_3': 110}
+    assert not sg.ist_schon_offen(e, log)
+    log.write_text(json.dumps(dict(e, outcome='pending')) + "\n", encoding='utf-8')
+    assert sg.ist_schon_offen(e, log)
+    assert not sg.ist_schon_offen(dict(e, entry=101), log)
+    log.write_text(json.dumps(dict(e, outcome='win')) + "\n", encoding='utf-8')
+    assert not sg.ist_schon_offen(e, log)

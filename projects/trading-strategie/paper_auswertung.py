@@ -5,6 +5,7 @@ Danach Statistik je Strategie in paper_stats.json. Aufruf: python paper_auswertu
 """
 import json
 from datetime import datetime
+from zoneinfo import ZoneInfo
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -92,7 +93,7 @@ def main():
     for s in stats.values():
         done = s["win"] + s["loss"] + s["timeout"]
         s["trefferquote_pct"] = round(s["win"] / done * 100, 1) if done else None
-    out = {"stand": datetime.now().strftime("%Y-%m-%d %H:%M"), "neu_ausgewertet": changed, "je_strategie": stats}
+    out = {"stand": datetime.now(ZoneInfo("Europe/Berlin")).strftime("%Y-%m-%d %H:%M"), "neu_ausgewertet": changed, "je_strategie": stats}
     (HERE / "paper_stats.json").write_text(json.dumps(out, indent=1, ensure_ascii=False), encoding="utf-8")
     print(json.dumps(out, indent=1, ensure_ascii=False))
 
