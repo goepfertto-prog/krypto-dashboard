@@ -1,12 +1,12 @@
 {
- "stand": "2026-12-18 15:24",
+ "stand": "2026-12-19 01:51",
  "neu_ausgewertet": 0,
  "je_strategie": {
   "Earnings Momentum & PEAD": {
    "win": 0,
    "loss": 0,
    "timeout": 0,
-   "pending": 2,
+   "pending": 3,
    "summe_pct": 0.0,
    "trefferquote_pct": null
   }
