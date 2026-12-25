@@ -108,7 +108,7 @@ Probelauf ohne Senden: Daten laden korrekt (Krypto 300, Rohstoffe 504 Tageskerze
 - Aktivierung: Secret anlegen, Branch `nachtschicht` in `master` übernehmen und pushen (Zeitpläne laufen nur auf master).
 
 ## 12. Neue Signal-Regeln (25.12.2026), ersetzt Abschnitt 9
-Großer Test (rund 600 Regel-Markt-Kombinationen, 2000 bis 2026, mit Kosten, Zufallsvergleich, beide Zeithälften). Ergebnis und Grafiken: Artefakt „Trading-Prüfung Dezember 2026“.
+Großer Test (982 Regel-Markt-Kombinationen, 2000 bis 2026, mit Kosten, Zufallsvergleich, beide Zeithälften). Ergebnis und Grafiken: Artefakt „Trading-Prüfung Dezember 2026“.
 `signal_generator.py` wird in der Cloud NICHT mehr aufgerufen. Grund: Earnings-Momentum beruhte auf 914 unmöglichen Trades, Paare verlieren mit echten Kursen,
 echte Quartalszahlen (34.505 Meldungen, SEC) bringen seit 2015 keinen Vorteil mehr. Zurück geht es, indem der Workflow wieder `python signal_generator.py` startet.
 
@@ -116,12 +116,14 @@ Aktiv ist `signal_zentrale.py`:
 
 | Strategie | Regel | Test mit Kosten | Größe (Positionswert) | Notstop |
 |---|---|---|---|---|
-| Krypto-Trend (BTC, ETH) | EMA 20 > EMA 50 und Bitcoin > 200-Tage-Linie | 2018-11/2026: Sharpe 1,11 (ab 2022: 0,84), größter Rückgang -50 % | je 5 % | 20 % |
-| Index-Rücksetzer (US100, US500) | rein bei IBS < 0,2, raus bei IBS > 0,8 (QQQ/SPY-Tageskerze) | 11/2010-2026 per CFD, Ausführung 07:00 Uhr: Sharpe 0,84 / 0,67 | je 20 % | keiner (jeder Stop verschlechterte den Test) |
-| Gold-Minen | GDX/GLD über 50-Tage-Schnitt | 2006-2026: Sharpe 0,66, Rückgang -20 % statt -46 % | 40 % | 6 % |
+| Krypto-Trend (BTC, ETH) | EMA 20 > EMA 50 und Bitcoin > 200-Tage-Linie | 2018-11/2026: Sharpe 1,03 (ab 2022: 0,84), größter Rückgang -50 %; Bitcoin allein seit 04/2015: 1,35 | je 5 % | 20 % |
+| Index-Rücksetzer (US100, US500) | rein bei IBS < 0,2, raus bei IBS > 0,8 (QQQ/SPY-Tageskerze) | 11/2010-2026 per CFD, Ausführung 07:00 Uhr: Sharpe 0,84 / 0,67; im Crash 2000/01 beim Nasdaq -50 % | je 20 % | keiner (jeder Stop verschlechterte den Test) |
+| Gold-Minen | GDX/GLD über 50-Tage-Schnitt | 2006-2026: Sharpe 0,61, Rückgang -20 % statt -45 %; statistisch knapp (98,5 % der Zufallsreihen schlechter, Hürde 99 %), Haltekosten beim CFD beachten | 40 % | 6 % |
 | Nasdaq-Tagestrend | 30-Min-Rauschzone (SSRN 4824172), nur 15:30-22:00 | 11/2010-11/2026: Sharpe 0,91, 235 Trades/Jahr | 50 % | 0,8 % |
 
-- Die vier Strategien sind fast unkorreliert. Zusammen im Test Sharpe 1,7 seit 2018. Für die Zukunft höchstens mit der Hälfte rechnen (Auswahl im Nachhinein).
+- Die vier Strategien sind fast unkorreliert. Zusammen im Test Sharpe 1,66 und 17 % im Jahr seit 2018. Für die Zukunft höchstens mit der Hälfte rechnen (Auswahl im Nachhinein).
+- Pausieren und neu prüfen, wenn eine Regel tiefer fällt als im Test: Krypto -50 %, Nasdaq-Tagestrend -10 %, Index und Gold -20 %.
+- Zweiter Signalversand im Repo `aktien-scan` (Swing-Scan) ist davon unberührt. Nachgespielt war er nicht besser als zufällige Aktien, Abschalten nur auf Tobias' Wunsch.
 - Live-Signal für den Nasdaq-Tagestrend: TradingView-Skript `tradingview/nasdaq_tagestrend.pine` (US100, 30 Minuten, Alarm „Beliebiger alert()-Funktionsaufruf“). Die Zentrale schreibt nachts nur das Papier-Ergebnis ins Journal.
 - `signal_zustand.json` = aktueller Stand je Markt (Position, letzte Kerze, ungesendete Nachrichten). Nicht von Hand ändern.
 - Abgleich am 25.12.2026: Live-Code und Backtest liefern auf allen alten Kerzen dieselben Positionen; Nachspielen 06/2024-11/2026 Tag für Tag ohne Abweichung.
