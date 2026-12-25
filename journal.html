@@ -84,7 +84,7 @@ function render() {
   document.getElementById("tiles").innerHTML = [
     ["Signale", list.length], ["offen", s.pending], ["abgeschlossen", s.done],
     ["Trefferquote", s.quote == null ? "–" : num(s.quote, 0) + " %"],
-    ["Wirkung aufs Konto", s.done ? pct(s.konto) : "–"]
+    ["Wirkung aufs Konto", list.some(r => r.groesse_pct && r.ret_pct != null) ? pct(s.konto) : "–"]
   ].map(([k, v]) => `<div class="tile"><span class="muted">${k}</span><b>${v}</b></div>`).join("");
 
   const strats = [...new Set(rows.map(r => r.strategy))];

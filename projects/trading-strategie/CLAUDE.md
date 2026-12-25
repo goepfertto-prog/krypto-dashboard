@@ -141,5 +141,5 @@ Jede Zeile war ein echter Fehler. Neue oder geänderte Regeln erst senden, wenn 
 8. **Haltekosten immer abziehen** (Zins + 4 % pro Jahr). Mittwochs bucht der Broker dreifach, ein einzelner Mittwochswert ist kein Tageswert.
 9. **Handelskalender beachten:** Feiertage, Wochenende, Heiligabend und Silvester. Nachrichten erst, wenn man handeln kann.
 10. **Daten prüfen, bevor gerechnet wird:** Vorlauf der Durchschnitte, Lücken, Zeitumstellung (HistData = New Yorker Ortszeit), Kerzenabstand (Yahoo liefert bei `range=max` still Monatskerzen), zweite Quelle bei großen Sprüngen. Eine Prüfung darf aber einen echten Absturz nicht blockieren (Gold 30.01.2026: -10 %).
-11. **Live-Code Tag für Tag nachspielen** und jeden Trade mit dem Test vergleichen, bevor er sendet.
+11. **Live-Code Tag für Tag nachspielen** und jeden Trade mit dem Test vergleichen, bevor er sendet (Vorlage: `pruefung-2026-12-25/nachspielen.py`). Stand 25.12.2026: 07/2018 bis 11/2026, 2.415 von 2.416 Trades identisch, der eine Unterschied war ein fehlender Feiertag.
 12. **Offen sagen, was nicht geprüft ist:** Feb. bis Juli 2023 fehlt beim Nasdaq die Hälfte der Minutenkurse. Steuern sind nie eingerechnet.
