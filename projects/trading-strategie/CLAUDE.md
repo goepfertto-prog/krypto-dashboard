@@ -108,24 +108,38 @@ Probelauf ohne Senden: Daten laden korrekt (Krypto 300, Rohstoffe 504 Tageskerze
 - Aktivierung: Secret anlegen, Branch `nachtschicht` in `master` übernehmen und pushen (Zeitpläne laufen nur auf master).
 
 ## 12. Neue Signal-Regeln (25.12.2026), ersetzt Abschnitt 9
-Großer Test (982 Regel-Markt-Kombinationen, 2000 bis 2026, mit Kosten, Zufallsvergleich, beide Zeithälften). Ergebnis und Grafiken: Artefakt „Trading-Prüfung Dezember 2026“.
-`signal_generator.py` wird in der Cloud NICHT mehr aufgerufen. Grund: Earnings-Momentum beruhte auf 914 unmöglichen Trades, Paare verlieren mit echten Kursen,
-echte Quartalszahlen (34.505 Meldungen, SEC) bringen seit 2015 keinen Vorteil mehr. Zurück geht es, indem der Workflow wieder `python signal_generator.py` startet.
+Großer Test (982 Regel-Markt-Kombinationen, 2000 bis 2026), danach am selben Tag alle Annahmen mit neu geschriebenem Code nachgeprüft. Ergebnisse: Artefakt „Trading-Prüfung Dezember 2026“.
+`signal_generator.py` wird in der Cloud NICHT mehr aufgerufen (Earnings-Momentum beruhte auf 914 unmöglichen Trades).
 
-Aktiv ist `signal_zentrale.py`:
+| Strategie | Regel | Test in der gehandelten Ausführung (07:00 Uhr, Kosten, Haltekosten) | Zufallstest | Größe | Notstop |
+|---|---|---|---|---|---|
+| Krypto-Trend (BTC, ETH) | EMA 20 > EMA 50 und Bitcoin > 200-Tage-Linie | seit 2018: 40 %/Jahr, Sharpe 1,02 (ab 2022: 0,82), Rückgang -49 %, 47 Trades | p = 0,018 | je 5 % | 30 % |
+| Index-Rücksetzer US100 | rein bei IBS < 0,2, raus bei IBS > 0,8 (QQQ-Tageskerze) | seit 11/2010: 10,4 %/Jahr, Sharpe 0,76, -20 %, 450 Trades | p = 0,013 | 20 % | keiner |
+| Index-Rücksetzer US500 | wie oben mit SPY | seit 11/2010: 5,7 %/Jahr, Sharpe 0,53, -23 %, 438 Trades | p = 0,060 | 20 % | keiner |
+| Gold-Minen | GDX/GLD über 50-Tage-Schnitt | seit 11/2010: 4,7 %/Jahr, Sharpe 0,47, -26 % (ohne Haltekosten 7,4 %, 0,70) | p = 0,050 | 40 % | 6 % |
+| Nasdaq-Tagestrend | 30-Min-Rauschzone (SSRN 4824172), 15:30-22:00 | seit 12/2010 mit 2 Min. Verzug: 6,3 %/Jahr, Sharpe 0,84, -12 %, 234 Trades/Jahr | p = 0,0002 | 50 % | 0,8 % |
 
-| Strategie | Regel | Test mit Kosten | Größe (Positionswert) | Notstop |
-|---|---|---|---|---|
-| Krypto-Trend (BTC, ETH) | EMA 20 > EMA 50 und Bitcoin > 200-Tage-Linie | 2018-11/2026: Sharpe 1,03 (ab 2022: 0,84), größter Rückgang -50 %; Bitcoin allein seit 04/2015: 1,35 | je 5 % | 20 % |
-| Index-Rücksetzer (US100, US500) | rein bei IBS < 0,2, raus bei IBS > 0,8 (QQQ/SPY-Tageskerze) | 11/2010-2026 per CFD, Ausführung 07:00 Uhr: Sharpe 0,84 / 0,67; im Crash 2000/01 beim Nasdaq -50 % | je 20 % | keiner (jeder Stop verschlechterte den Test) |
-| Gold-Minen | GDX/GLD über 50-Tage-Schnitt | 2006-2026: Sharpe 0,61, Rückgang -20 % statt -45 %; statistisch knapp (98,5 % der Zufallsreihen schlechter, Hürde 99 %), Haltekosten beim CFD beachten | 40 % | 6 % |
-| Nasdaq-Tagestrend | 30-Min-Rauschzone (SSRN 4824172), nur 15:30-22:00 | 11/2010-11/2026: Sharpe 0,91, 235 Trades/Jahr | 50 % | 0,8 % |
+- Mischung seit 2018: 15 %/Jahr, Sharpe 1,46, Rückgang -10 % (Hebel 1:1 ohne Haltekosten: 18 %). Für die Zukunft mit einem Drittel rechnen, also rund 5 %.
+- Nur der Nasdaq-Tagestrend nimmt die 99-%-Hürde in der gehandelten Ausführung. Die Glückshürde für 982 Versuche nimmt keine Regel.
+- Warnung „PAUSIEREN“ kommt automatisch, wenn eine Regel ein Viertel tiefer fällt als je im Test (`PAUSE_AB`).
+- Dateien: `signal_zentrale.py` (Regeln, Buchung, Nachrichten), `kurse.py` (Kurse, Kalender, Datenprüfung), `trading_journal.py` (Datei `trading-journal.xlsx` im Hauptordner, Nachprüfung mit zweiter Quelle), `pruefstand.py` (Pflicht-Prüfung für neue Regeln), `test_signal_zentrale.py` (läuft vor jedem Cloud-Lauf).
+- `signal_zustand.json` = Stand je Markt (letzte Kerze, ungesendete Nachrichten, Verhältnis Goldpreis zu Future). Nicht von Hand ändern.
+- Zweiter Signalversand im Repo `aktien-scan` (Swing-Scan) ist davon unberührt. Nachgespielt nicht besser als zufällige Aktien, Abschalten nur auf Tobias' Wunsch.
+- Live-Signal Nasdaq-Tagestrend: TradingView-Skript `tradingview/nasdaq_tagestrend.pine` (US100, 30 Minuten, Alarm „Beliebiger alert()-Funktionsaufruf“), Feiertagsliste bis Ende 2027.
+- Probelauf ohne Senden: `python signal_zentrale.py --probe`. Tests: `python -m pytest test_signal_zentrale.py`.
 
-- Die vier Strategien sind fast unkorreliert. Zusammen im Test Sharpe 1,66 und 17 % im Jahr seit 2018. Für die Zukunft höchstens mit der Hälfte rechnen (Auswahl im Nachhinein).
-- Pausieren und neu prüfen, wenn eine Regel tiefer fällt als im Test: Krypto -50 %, Nasdaq-Tagestrend -10 %, Index und Gold -20 %.
-- Zweiter Signalversand im Repo `aktien-scan` (Swing-Scan) ist davon unberührt. Nachgespielt war er nicht besser als zufällige Aktien, Abschalten nur auf Tobias' Wunsch.
-- Live-Signal für den Nasdaq-Tagestrend: TradingView-Skript `tradingview/nasdaq_tagestrend.pine` (US100, 30 Minuten, Alarm „Beliebiger alert()-Funktionsaufruf“). Die Zentrale schreibt nachts nur das Papier-Ergebnis ins Journal.
-- `signal_zustand.json` = aktueller Stand je Markt (Position, letzte Kerze, ungesendete Nachrichten). Nicht von Hand ändern.
-- Abgleich am 25.12.2026: Live-Code und Backtest liefern auf allen alten Kerzen dieselben Positionen; Nachspielen 06/2024-11/2026 Tag für Tag ohne Abweichung.
-- Tests: `python -m pytest test_signal_zentrale.py`. Probelauf ohne Senden: `python signal_zentrale.py --probe`.
-- Feiertagsliste im TradingView-Skript reicht bis Ende 2027.
+## 13. Lehren vom 25.12.2026 (Pflicht vor jeder Aussage und jeder neuen Regel)
+Jede Zeile war ein echter Fehler. Neue oder geänderte Regeln erst senden, wenn `pruefstand.py` BESTANDEN oder SCHWACH meldet und der Mensch das Urteil kennt.
+
+1. **Gehandelte Ausführung testen.** Signal und Kauf nie zum selben Kurs. Tageskerzen: erster Kurs ab 07:00 Uhr am nächsten Handelstag. Intraday: mindestens 2 Minuten Verzug.
+2. **Tage ohne Kurs nie weglassen.** Die Position läuft weiter, es zählt der nächste echte Kurs. Weglassen hat US100 von 10,4 auf 11,8 %/Jahr geschönt.
+3. **Zufallstest in genau dieser Ausführung** (Haltezeiten verschieben, gleiche Kosten). Ein p-Wert aus einer anderen Ausführung gilt nicht.
+4. **Erwartung = ein Drittel des Testwerts.** Regeln, die nach der ersten Zeithälfte ausgesucht wurden, behielten in der zweiten 33 bis 39 % ihres Sharpe.
+5. **Mischungen auf echter Zeitachse rechnen**, alle Teile mit denselben Kostenannahmen. Eine um einen Tag verschobene Reihe macht die Schwankung zu klein.
+6. **Stops und Sperren einzeln testen.** Der Krypto-Notstop 20 % mit Sperre kostete Ethereum 11 Punkte pro Jahr. Jeder enge Index-Stop schadet.
+7. **Journal = echter erster Kurs**, nie der Schlusskurs. Goldpreis = Kassa, nicht der Future (`GC=F` liegt rund 0,4 % höher und springt beim Kontraktwechsel).
+8. **Haltekosten immer abziehen** (Zins + 4 % pro Jahr). Mittwochs bucht der Broker dreifach, ein einzelner Mittwochswert ist kein Tageswert.
+9. **Handelskalender beachten:** Feiertage, Wochenende, Heiligabend und Silvester. Nachrichten erst, wenn man handeln kann.
+10. **Daten prüfen, bevor gerechnet wird:** Vorlauf der Durchschnitte, Lücken, Zeitumstellung (HistData = New Yorker Ortszeit), Kerzenabstand (Yahoo liefert bei `range=max` still Monatskerzen), zweite Quelle bei großen Sprüngen. Eine Prüfung darf aber einen echten Absturz nicht blockieren (Gold 30.01.2026: -10 %).
+11. **Live-Code Tag für Tag nachspielen** und jeden Trade mit dem Test vergleichen, bevor er sendet.
+12. **Offen sagen, was nicht geprüft ist:** Feb. bis Juli 2023 fehlt beim Nasdaq die Hälfte der Minutenkurse. Steuern sind nie eingerechnet.

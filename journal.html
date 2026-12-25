@@ -40,6 +40,7 @@ tr:last-child td{border-bottom:0}
 <header>
   <h1>Signal-Journal</h1>
   <div class="muted" id="stand">Lade …</div>
+  <div class="muted">Alle Signale mit Nachprüfung als Excel-Datei: <a href="trading-journal.xlsx" style="color:var(--blue)">trading-journal.xlsx</a></div>
 </header>
 <div class="wrap">
   <div id="err"></div>
@@ -51,7 +52,7 @@ tr:last-child td{border-bottom:0}
   <div class="tbl"><table id="list"></table></div>
   <div class="note">
     Paper-Trading: Hier steht, was die Signale theoretisch gebracht hätten. Deine echten Trades sind nicht enthalten.<br>
-    <b>Seit 25.12.2026</b> kommen nur noch Signale aus vier geprüften Strategien: Krypto-Trend, Index-Rücksetzer, Gold-Minen und Nasdaq-Tagestrend. Sie haben kein festes Ziel, verkauft wird, wenn die Regel dreht. Gewinn und Verlust zählen dort nach geschätzten Kosten.<br>
+    <b>Seit 25.12.2026</b> kommen nur noch Signale aus vier geprüften Strategien: Krypto-Trend, Index-Rücksetzer, Gold-Minen und Nasdaq-Tagestrend. Sie haben kein festes Ziel, verkauft wird, wenn die Regel dreht. Einstieg und Ausstieg sind der erste echte Kurs ab 07:00 Uhr, Kosten und Haltekosten sind abgezogen. <b>wartet</b> = Signal ist da, der Markt öffnet erst noch.<br>
     Ältere Signale: <b>Gewinn</b> = Ziel zuerst erreicht · <b>Verlust</b> = Stop zuerst (oder beides am selben Tag) · <b>Zeit abgelaufen</b> = nach 60 Tagen keins von beiden · <b>offen</b> = läuft noch.<br>
     Gezählt wird erst ab dem Neustart am 17.12.2026, 09:31 Uhr. Ältere Einträge stammen aus dem alten, fehlerhaften System.
     Die Auswertung läuft jede Nacht nach US-Börsenschluss. Keine Anlageberatung.
@@ -70,8 +71,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const datum = s => { const m = String(s).match(/^(\d{4})-(\d\d)-(\d\d)[ T](\d\d:\d\d)/); return m ? `${m[3]}.${m[2]}. ${m[4]}` : esc(s); };
 
 function stats(list) {
-  const s = {win:0, loss:0, timeout:0, pending:0, sum:0};
-  list.forEach(r => { s[r.outcome] = (s[r.outcome] || 0) + 1; if (r.ret_pct != null) s.sum += r.ret_pct; });
+  const s = {win:0, loss:0, timeout:0, pending:0, sum:0, konto:0};
+  list.forEach(r => { s[r.outcome] = (s[r.outcome] || 0) + 1; if (r.ret_pct != null) { s.sum += r.ret_pct; s.konto += r.ret_pct * (r.groesse_pct || 0) / 100; } });
   const done = s.win + s.loss + s.timeout;
   s.quote = done ? s.win / done * 100 : null; s.done = done;
   return s;
@@ -83,7 +84,7 @@ function render() {
   document.getElementById("tiles").innerHTML = [
     ["Signale", list.length], ["offen", s.pending], ["abgeschlossen", s.done],
     ["Trefferquote", s.quote == null ? "–" : num(s.quote, 0) + " %"],
-    ["Summe Ergebnis", s.done ? pct(s.sum) : "–"]
+    ["Wirkung aufs Konto", s.done ? pct(s.konto) : "–"]
   ].map(([k, v]) => `<div class="tile"><span class="muted">${k}</span><b>${v}</b></div>`).join("");
 
   const strats = [...new Set(rows.map(r => r.strategy))];
@@ -100,7 +101,7 @@ function render() {
     `<tr><th class="l">Datum</th><th class="l">Wert</th><th class="l">Richtung</th><th>Einstieg</th><th>Stop</th><th>Ziel</th><th>R:R</th><th class="l">Ergebnis</th><th>Ausstieg</th><th>Ergebnis %</th><th class="l">Strategie</th></tr>` +
     (list.length ? list.map(r => `<tr><td>${datum(r.timestamp)}</td><td><b>${esc(r.symbol)}</b></td><td class="l ${esc(r.direction)}">${esc(r.direction)}</td>
       <td>${num(r.entry)}</td><td>${num(r.stop_loss)}</td><td>${num(r.target_3)}</td><td>${r.risk_reward_ratio == null ? "–" : "1:" + num(r.risk_reward_ratio, 2)}</td>
-      <td class="l"><span class="pill ${esc(r.outcome)}">${LABEL[r.outcome] || esc(r.outcome)}</span></td><td>${num(r.exit)}</td><td>${pct(r.ret_pct)}</td><td class="l muted">${esc(r.strategy)}</td></tr>`).join("")
+      <td class="l"><span class="pill ${esc(r.outcome)}">${r.outcome === "pending" && r.entry == null ? "wartet" : LABEL[r.outcome] || esc(r.outcome)}</span></td><td>${num(r.exit)}</td><td>${pct(r.ret_pct)}</td><td class="l muted">${esc(r.strategy)}</td></tr>`).join("")
       : `<tr><td colspan="11" class="l muted">Noch keine Signale.</td></tr>`);
 }
 

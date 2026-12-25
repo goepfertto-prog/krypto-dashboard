@@ -1,6 +1,7 @@
-"""Tägliche Paper-Trading-Auswertung.
-Liest offene Signale ('pending') aus dem Scanner-Log, lädt Tageskerzen (yfinance) und trägt ein:
+"""Tägliche Paper-Trading-Auswertung der ALTEN Signale (mit festem Ziel). Neue Signale (Feld "zentrale") bucht signal_zentrale.py.
+Liest offene Signale aus dem Scanner-Log, lädt Tageskerzen (yfinance, Krypto von Binance) und trägt ein:
 win = Ziel zuerst erreicht, loss = Stop zuerst (oder beides am selben Tag), timeout = nach 60 Tagen keins.
+Ausgewertet werden alle Signale, die Statistik zählt weiter erst ab dem Neustart am 17.12.2026.
 Danach Statistik je Strategie in paper_stats.json. Aufruf: python paper_auswertung.py
 """
 import json
@@ -47,12 +48,23 @@ def decide(direction, stop, target, candles):
     return None
 
 
+def binance_tage(symbol):
+    """Tageskerzen eines USDT-Paares. Yahoo führt unter manchen Kürzeln (PEPE-USD, ARB-USD) andere Coins."""
+    import pandas as pd
+    import requests
+    x = requests.get("https://data-api.binance.vision/api/v3/klines", timeout=30,
+                     params={"symbol": symbol.replace("/", ""), "interval": "1d", "limit": 400}).json()
+    d = pd.DataFrame([[float(v) for v in z[1:5]] for z in x], columns=["Open", "High", "Low", "Close"], index=pd.to_datetime([z[0] for z in x], unit="ms"))
+    return d[d.index < pd.Timestamp.now(tz="UTC").tz_localize(None).normalize()]
+
+
 def main():
     import yfinance as yf
     rows = [json.loads(l) for l in LOG.read_text(encoding="utf-8").splitlines() if l.strip()]
     cache, changed = {}, 0
     for r in rows:
-        if r.get("outcome") != "pending" or str(r.get("timestamp", "")) < START:
+        # Ergebnisse ohne Ausstiegskurs stammen vom alten, fehlerhaften System: neu auswerten
+        if r.get("zentrale") or (r.get("outcome") not in ("pending", None) and r.get("exit") is not None):
             continue
         t = yf_ticker(r.get("symbol"))
         try:
@@ -63,21 +75,38 @@ def main():
         if not t or stop <= 0 or target <= 0:
             continue
         if t not in cache:
-            df = yf.download(t, period="1y", interval="1d", progress=False, auto_adjust=False)
-            if hasattr(df.columns, "levels"):
-                df.columns = [c[0] for c in df.columns]
+            try:
+                if str(r["symbol"]).endswith("/USDT"):
+                    df = binance_tage(r["symbol"])
+                else:
+                    df = yf.download(t, period="1y", interval="1d", progress=False, auto_adjust=False)
+                    if hasattr(df.columns, "levels"):
+                        df.columns = [c[0] for c in df.columns]
+            except Exception as ex:
+                print(f"{t}: {type(ex).__name__} {str(ex)[:80]}")
+                df = None
             cache[t] = df
         df = cache[t]
+        if df is None or df.empty:
+            continue
+        am_tag = df[df.index.date <= day]
+        if am_tag.empty or not .7 < entry / float(am_tag["Close"].iloc[-1]) < 1.4:
+            continue  # Kürzel passt nicht zum Kurs des Signals
         after = df[df.index.date > day]  # erst ab dem Folgetag zählen (konservativ)
-        res = decide(r["direction"], stop, target,
-                     list(zip(after["High"], after["Low"], after["Close"])))
+        kerzen, res = list(zip(after["High"], after["Low"], after["Close"])), None
+        for n in range(1, len(kerzen) + 1):
+            res = decide(r["direction"], stop, target, kerzen[:n])
+            if res:
+                break
         if res:
             outcome, exit_price = res
             sign = 1 if r["direction"] == "LONG" else -1
-            r.update(outcome=outcome, exit=round(float(exit_price), 6),
+            r.update(outcome=outcome, exit=round(float(exit_price), 10),
                      ret_pct=round(sign * (float(exit_price) - entry) / entry * 100, 2),
-                     evaluated=datetime.now().strftime("%Y-%m-%d"))
+                     evaluated=after.index[n - 1].strftime("%Y-%m-%d"))
             changed += 1
+        elif r.get("outcome") not in ("pending", None):
+            r["outcome"] = None  # weder Ziel noch Stop erreicht: offen
     # shortcut: Datei wird komplett neu geschrieben; schreibt der Scanner genau in dieser Sekunde, geht 1 Zeile verloren
     tmp = LOG.with_suffix(".tmp")
     tmp.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")

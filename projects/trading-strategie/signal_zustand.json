@@ -19,8 +19,15 @@
  },
  "gold": {
   "pos": 1,
-  "kerze": "2026-12-24",
-  "kerze_ein": "2026-12-24"
+  "kerze": "2026-12-24"
  },
- "post": []
+ "post": [
+  {
+   "titel": "KORREKTUR: Gold kaufen",
+   "text": "Gold-Minen: Das Kaufsignal vom 25.12. gilt ab jetzt, der Markt ist wieder offen. Korrektur: Die erste Nachricht nannte den Future-Preis (3.647). Richtig ist der Goldpreis selbst, am 24.12. zuletzt rund 3.632\nGröße: 40 % vom Konto (bei 500 $ also 200 $ Positionswert)\nNotstop: 6 % unter deinem Einstieg (bei 3.632 wären das 3.414)\nVerkauf: Nachricht kommt, sobald die Regel dreht\nCFD mit Hebel 1:1 (laut Capital.com ohne Haltekosten, in den Orderdetails prüfen) oder Gold-ETC im Depot\nBis Ende März nur auf Papier",
+   "ab": "2026-12-28T06:00:00+00:00"
+  }
+ ],
+ "gold_basis": 0.996,
+ "journal": "0c989ffd48f0e00a"
 }
