@@ -1,0 +1,82 @@
+//@version=6
+// Nasdaq-Tagestrend ("Rauschzone", Regel nach Zarattini/Aziz/Barbon 2024, SSRN 4824172)
+// Chart: US100 (z. B. CAPITALCOM:US100), 30-Minuten-Kerzen.
+// Regel, nur 09:30-16:00 New York (15:30-22:00 deutscher Zeit), geprüft an jedem 30-Minuten-Schluss:
+//   Zone = übliche Bewegung seit Tageseröffnung zur selben Uhrzeit, Schnitt der letzten 14 Handelstage
+//   Kurs über der Zone = Kauf, unter der Zone = Verkauf. Raus, sobald der Kurs wieder in die Zone oder
+//   unter (bei Verkauf über) den Tagesmittelkurs läuft, spätestens zum Börsenschluss. Nichts über Nacht.
+// Test 11/2010-11/2026 mit Kosten: ca. 235 Trades im Jahr, 39 % Treffer, Ø +0,03 % je Trade. Keine Anlageberatung.
+indicator("Nasdaq-Tagestrend", overlay = true)
+
+rueck   = input.int(14, "Vergleichstage", minval = 5)
+notstop = input.float(0.8, "Notstop in %", minval = 0.1, step = 0.1)
+TZ = "America/New_York"
+
+if not (timeframe.isminutes and timeframe.multiplier == 30)
+    runtime.error("Bitte den 30-Minuten-Chart verwenden.")
+
+minuten = hour(time, TZ) * 60 + minute(time, TZ)
+datum   = year(time, TZ) * 10000 + month(time, TZ) * 100 + dayofmonth(time, TZ)
+// US-Feiertage und halbe Tage: keine Signale (2028 ergänzen)
+var array<int> frei = array.from(20261224, 20261225, 20270101, 20270118, 20270215, 20270326, 20270531, 20270618, 20270705, 20270906, 20271125, 20271126, 20271224)
+kasse = minuten >= 570 and minuten < 960 and not array.includes(frei, datum)
+fach  = int((minuten - 570) / 30)
+
+var matrix<float> wege = matrix.new<float>(0, 13, 0.0)
+var array<float> heute = array.new<float>(13, na)
+var float eroeffnung = na
+var float vortag = na
+var float summe = na
+var int   anzahl = 0
+var int   pos = 0
+var float einstieg = na
+var bool  gestoppt = false
+float oben = na
+float unten = na
+
+if kasse and fach == 0
+    eroeffnung := open
+    summe := open
+    anzahl := 1
+    pos := 0
+    gestoppt := false
+    array.fill(heute, na)
+
+if kasse and barstate.isconfirmed and not na(eroeffnung)
+    summe += close
+    anzahl += 1
+    mittel = summe / anzahl
+    array.set(heute, fach, math.abs(close / eroeffnung - 1))
+    if pos != 0 and not gestoppt
+        if (pos == 1 and low <= einstieg * (1 - notstop / 100)) or (pos == -1 and high >= einstieg * (1 + notstop / 100))
+            gestoppt := true
+    if fach == 12
+        if pos != 0 and not gestoppt
+            alert("US100 SCHLIESSEN, Börsenschluss. Kurs " + str.tostring(close, format.mintick), alert.freq_once_per_bar_close)
+        pos := 0
+        vortag := close
+        if not na(array.get(heute, 0)) and not na(array.get(heute, 6))
+            matrix.add_row(wege, matrix.rows(wege), array.copy(heute))
+            if matrix.rows(wege) > rueck
+                matrix.remove_row(wege, 0)
+    else if matrix.rows(wege) == rueck and not na(vortag)
+        zone = array.avg(matrix.col(wege, fach))
+        oben := math.max(eroeffnung, vortag) * (1 + zone)
+        unten := math.min(eroeffnung, vortag) * (1 - zone)
+        string botschaft = ""
+        if (pos == 1 and close < math.max(oben, mittel)) or (pos == -1 and close > math.min(unten, mittel))
+            if not gestoppt
+                botschaft := "US100 SCHLIESSEN. Kurs " + str.tostring(close, format.mintick)
+            pos := 0
+            gestoppt := false
+        if pos == 0 and (close > oben or close < unten)
+            pos := close > oben ? 1 : -1
+            einstieg := close
+            stop = einstieg * (1 - pos * notstop / 100)
+            botschaft += (botschaft == "" ? "US100 " : ", dann ") + (pos == 1 ? "KAUFEN" : "VERKAUFEN (Short)") + " bei " + str.tostring(close, format.mintick) + ", Notstop " + str.tostring(stop, format.mintick) + ". Ausstieg per Alarm, spätestens US-Börsenschluss."
+        if botschaft != ""
+            alert(botschaft, alert.freq_once_per_bar_close)
+
+plot(oben, "Zone oben", color.new(color.teal, 0), 1, plot.style_linebr)
+plot(unten, "Zone unten", color.new(color.red, 0), 1, plot.style_linebr)
+bgcolor(kasse and pos == 1 ? color.new(color.teal, 88) : kasse and pos == -1 ? color.new(color.red, 88) : na)

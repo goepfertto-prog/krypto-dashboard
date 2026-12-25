@@ -1,11 +1,20 @@
 name: Trading-Signale (Cloud)
 
-# Läuft unabhängig vom eigenen PC. Zeiten in UTC: 07:00 = 08:00 MEZ, 21:30 = 22:30 MEZ.
+# Läuft unabhängig vom eigenen PC. Seit 25.12.2026 kommen nur noch Signale aus signal_zentrale.py.
+# GitHub startet geplante Läufe oft 3 bis 6 Stunden zu spät. Deshalb vier Starts ab US-Börsenschluss (Zeiten in UTC):
+# Jede Kerze zählt nur einmal, nachts entstandene Nachrichten kommen um 07:00 Uhr deutscher Zeit aufs Handy.
 # Hinweis: Zeitpläne laufen nur auf dem Standard-Branch (master).
 on:
   schedule:
-    - cron: '0 7 * * *'
-    - cron: '30 21 * * *'
+    - cron: '17 21 * * *'
+    - cron: '17 23 * * *'
+    - cron: '17 1 * * *'
+    - cron: '17 3 * * *'
+  push:
+    branches: [master]
+    paths:
+      - 'projects/trading-strategie/signal_zentrale.py'
+      - '.github/workflows/trading-signale.yml'
   workflow_dispatch:
     inputs:
       nur_test:
@@ -43,20 +52,38 @@ jobs:
           cache-dependency-path: projects/trading-strategie/requirements-cloud.txt
 
       - name: Abhängigkeiten installieren
-        run: pip install -r projects/trading-strategie/requirements-cloud.txt
+        run: pip install -r projects/trading-strategie/requirements-cloud.txt pytest
 
-      - name: Scan (sendet Signale per NTFY)
+      - name: Regeln prüfen
+        working-directory: projects/trading-strategie
+        run: python -m pytest -q test_signal_zentrale.py
+
+      - name: Signale berechnen und senden
+        id: signale
+        continue-on-error: true
         env:
           NTFY_CHANNEL: ${{ secrets.NTFY_CHANNEL }}
-        run: python signal_generator.py
+        run: python projects/trading-strategie/signal_zentrale.py
 
-      - name: Paper-Trading-Auswertung
+      - name: Alte offene Signale auswerten, Statistik
+        continue-on-error: true
         run: python projects/trading-strategie/paper_auswertung.py
 
-      - name: Signal-Log und Statistik speichern
+      - name: Journal und Zustand speichern
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add projects/engine/core_engine/signal_log.jsonl projects/trading-strategie/paper_stats.json
+          if [ -f projects/trading-strategie/signal_zustand.json ]; then git add projects/trading-strategie/signal_zustand.json; fi
           git commit -m "Signale + Paper-Statistik (auto)" || echo "Keine Änderungen"
-          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"
+          for n in 1 2 3; do
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}" && exit 0
+            sleep $((n * 10))
+          done
+          exit 1
+
+      - name: Fehler melden (GitHub schickt dann eine E-Mail)
+        if: steps.signale.outcome == 'failure'
+        run: |
+          echo "Mindestens ein Markt oder eine Nachricht ist fehlgeschlagen, siehe Schritt 'Signale berechnen und senden'."
+          exit 1
