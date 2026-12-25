@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-25 02:39",
+ "stand": "2026-12-25 03:49",
  "neu_ausgewertet": 0,
  "je_strategie": {
   "Earnings Momentum & PEAD": {
@@ -9,6 +9,14 @@
    "pending": 3,
    "summe_pct": -4.13,
    "trefferquote_pct": 0.0
+  },
+  "Gold-Minen": {
+   "win": 0,
+   "loss": 0,
+   "timeout": 0,
+   "pending": 1,
+   "summe_pct": 0.0,
+   "trefferquote_pct": null
   }
  }
 }
