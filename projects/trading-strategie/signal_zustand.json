@@ -21,17 +21,12 @@
   "pos": 1,
   "kerze": "2026-12-28"
  },
- "post": [
-  {
-   "titel": "TEST 2: Vorgemerkte Nachricht",
-   "text": "Nur ein Test, kein Handelssignal. So wie diese Nachricht kommen auch die Signale um 07:00 Uhr.",
-   "ab": "2026-12-28T21:42:34+00:00"
-  }
- ],
- "gold_basis": 0.995792,
- "journal": "241d2b9fc4a736f9",
+ "post": [],
+ "gold_basis": 0.995793,
+ "journal": "259432912809ce9b",
  "wochenbericht": "2026-W52",
  "bei_ntfy": [
-  "28.12. 22:28 TEST: Signale kommen an"
+  "28.12. 22:28 TEST: Signale kommen an",
+  "28.12. 22:42 TEST 2: Vorgemerkte Nachricht"
  ]
 }
