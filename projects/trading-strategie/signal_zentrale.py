@@ -462,6 +462,7 @@ def lauf(jetzt=None, probe=False):
     if not probe:
         schreibe_log(rows)
     merke()
+    n_vorher = len(z["post"])
     for n in list(z["post"]):
         if zeit(n["ab"]) - jetzt > timedelta(hours=71):      # weiter kann ntfy nicht vorausplanen: nächster Lauf
             continue
@@ -473,6 +474,8 @@ def lauf(jetzt=None, probe=False):
         z["post"].remove(n)
         merke()
     if not probe:
+        if post or n_vorher > len(z["post"]):
+            time.sleep(15)                   # ntfy legt Nachrichten leicht verzögert ab
         z["bei_ntfy"] = bei_ntfy()
         merke()
     print("Zustand:", json.dumps(z, ensure_ascii=False))

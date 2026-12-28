@@ -224,6 +224,7 @@ def welt(tmp_path, monkeypatch, markt):
     monkeypatch.setattr(k, "lade_intraday", lambda *a: (_ for _ in ()).throw(k.NochNichtDa("Test")))
     gesendet = []
     monkeypatch.setattr(z, "bei_ntfy", lambda: [])
+    monkeypatch.setattr(z.time, "sleep", lambda s: None)
     monkeypatch.setattr(z, "sende", lambda titel, text, ab, jetzt, **kw: gesendet.append((titel, ab)))
     return gesendet
 
