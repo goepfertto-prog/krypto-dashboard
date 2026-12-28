@@ -475,7 +475,7 @@ def lauf(jetzt=None, probe=False):
         merke()
     if not probe:
         if post or n_vorher > len(z["post"]):
-            time.sleep(15)                   # ntfy legt Nachrichten leicht verzögert ab
+            time.sleep(15)                   # ntfy legt Nachrichten einige Sekunden verzögert ab
         z["bei_ntfy"] = bei_ntfy()
         merke()
     print("Zustand:", json.dumps(z, ensure_ascii=False))
