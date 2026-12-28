@@ -324,6 +324,21 @@ def prozent(x, stellen=1):
     return f"{x:+.{stellen}f}".replace(".", ",").replace("-", "−") + " %"
 
 
+def bei_ntfy():
+    """Gegenprobe: Welche Nachrichten der letzten 12 Stunden (und welche geplanten) liegen wirklich bei ntfy? None = Abfrage fehlgeschlagen."""
+    kanal = os.environ.get("NTFY_CHANNEL", "").strip()
+    if not kanal:
+        return None
+    try:
+        r = requests.get(f"https://ntfy.sh/{kanal}/json", params={"poll": 1, "since": "12h", "scheduled": 1}, timeout=30)
+        r.raise_for_status()
+        m = [json.loads(x) for x in r.text.splitlines() if x.strip()]
+        return [f"{berlin(datetime.fromtimestamp(x['time'], UTC), '%d.%m. %H:%M')} {x.get('title', '')}" for x in m if x.get("event") == "message"][-10:]
+    except Exception as ex:
+        print(f"ntfy-Gegenprobe: {type(ex).__name__}")
+        return None
+
+
 def sende(titel, text, ab, jetzt, wichtig=True, probe=False):
     """Schickt die Nachricht zum Zeitpunkt ab. ntfy kann höchstens 3 Tage vorausplanen."""
     spaeter = ab - jetzt > timedelta(minutes=1)
@@ -456,6 +471,9 @@ def lauf(jetzt=None, probe=False):
             fehler.append(f"Senden: {ex}")
             break
         z["post"].remove(n)
+        merke()
+    if not probe:
+        z["bei_ntfy"] = bei_ntfy()
         merke()
     print("Zustand:", json.dumps(z, ensure_ascii=False))
     print(*(f"Hinweis: {h}" for h in hinweise), sep="\n")

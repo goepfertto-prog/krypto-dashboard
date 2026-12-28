@@ -363,7 +363,10 @@ def messe_gold_basis():
             kassa = float(x["price"])
         except Exception:
             return None
-    d = yahoo("GC=F", "1d", "1m", 1)
+    try:
+        d = yahoo("GC=F", "1d", "1m", 1)
+    except DatenFehler:                      # sonntags liefert Yahoo keine Minutenkurse: kein Fehler, alter Wert gilt weiter
+        return None
     if (pd.Timestamp.now(tz="UTC") - d.index[-1]) > pd.Timedelta(minutes=20):
         return None
     q = kassa / float(d.c.iloc[-1])

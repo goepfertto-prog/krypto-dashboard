@@ -223,6 +223,7 @@ def welt(tmp_path, monkeypatch, markt):
     monkeypatch.setattr(k, "messe_gold_basis", lambda: .997)
     monkeypatch.setattr(k, "lade_intraday", lambda *a: (_ for _ in ()).throw(k.NochNichtDa("Test")))
     gesendet = []
+    monkeypatch.setattr(z, "bei_ntfy", lambda: [])
     monkeypatch.setattr(z, "sende", lambda titel, text, ab, jetzt, **kw: gesendet.append((titel, ab)))
     return gesendet
 
@@ -268,6 +269,18 @@ def test_jedes_signal_steht_genau_einmal_im_journal(welt, markt):
     ws = openpyxl.load_workbook(tj.DATEI, data_only=True)["Signale"]
     zeilen = [[c.value for c in r] for r in ws.iter_rows(min_row=6)]
     assert sorted(r[3] for r in zeilen) == ["Bitcoin", "Ethereum"] and {r[5] for r in zeilen} == {"wartet auf Einstieg"} and {r[6] for r in zeilen} == {"offen"}
+
+
+def test_gold_verhaeltnis_ohne_minutenkurse_ist_kein_fehler(monkeypatch):
+    class Antwort:
+        def json(self):
+            return {"price": 3600.0}
+
+    def leer(*a):
+        raise k.DatenFehler("Sonntag")
+    monkeypatch.setattr(k.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(k, "yahoo", leer)
+    assert k.messe_gold_basis() is None
 
 
 def test_wochenbericht_kommt_sonntags_und_nicht_nachts():

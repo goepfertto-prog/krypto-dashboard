@@ -21,7 +21,13 @@
   "pos": 1,
   "kerze": "2026-12-24"
  },
- "post": [],
+ "post": [
+  {
+   "titel": "TEST: Signale kommen an",
+   "text": "Das ist nur ein Test, kein Handelssignal. Wenn du das liest, funktioniert die Verbindung. Aktueller Stand: Gold ist als einzige Position offen, Papier-Einstieg heute 07:00 Uhr bei 3.609, Notstop 3.393.",
+   "ab": "2026-12-28T21:28:08+00:00"
+  }
+ ],
  "gold_basis": 0.996529,
  "journal": "3d46b76a51ab41de",
  "wochenbericht": "2026-W52"
