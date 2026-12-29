@@ -3,11 +3,11 @@
  "nq_tag": "2026-12-28",
  "btc": {
   "pos": 0,
-  "kerze": "2026-12-27"
+  "kerze": "2026-12-28"
  },
  "eth": {
   "pos": 0,
-  "kerze": "2026-12-27"
+  "kerze": "2026-12-28"
  },
  "us100": {
   "pos": 0,
@@ -22,8 +22,8 @@
   "kerze": "2026-12-28"
  },
  "post": [],
- "gold_basis": 0.995793,
- "journal": "259432912809ce9b",
+ "gold_basis": 0.999376,
+ "journal": "6a68849a0cc997c2",
  "wochenbericht": "2026-W52",
  "bei_ntfy": [
   "28.12. 22:28 TEST: Signale kommen an",
