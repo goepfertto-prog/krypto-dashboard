@@ -1,13 +1,13 @@
 {
- "stand": "2026-12-30 11:45",
- "neu_ausgewertet": 0,
+ "stand": "2026-12-30 15:44",
+ "neu_ausgewertet": 1,
  "je_strategie": {
   "Earnings Momentum & PEAD": {
    "win": 0,
-   "loss": 2,
+   "loss": 3,
    "timeout": 0,
-   "pending": 2,
-   "summe_pct": -7.56,
+   "pending": 1,
+   "summe_pct": -10.12,
    "trefferquote_pct": 0.0
   },
   "Gold-Minen": {
