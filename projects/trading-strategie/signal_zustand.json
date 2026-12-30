@@ -11,19 +11,19 @@
  },
  "us100": {
   "pos": 0,
-  "kerze": "2026-12-28"
+  "kerze": "2026-12-29"
  },
  "us500": {
   "pos": 0,
-  "kerze": "2026-12-28"
+  "kerze": "2026-12-29"
  },
  "gold": {
   "pos": 1,
-  "kerze": "2026-12-28"
+  "kerze": "2026-12-29"
  },
  "post": [],
- "gold_basis": 0.998419,
- "journal": "d6eef498069f3667",
+ "gold_basis": 0.996223,
+ "journal": "641d73096f574139",
  "wochenbericht": "2026-W52",
  "bei_ntfy": []
 }
