@@ -1,4 +1,6 @@
-from paper_auswertung import decide, yf_ticker
+from datetime import date
+
+from paper_auswertung import decide, erster_pruef_tag, yf_ticker
 
 
 def test_decide():
@@ -16,3 +18,14 @@ def test_yf_ticker():
     assert yf_ticker("EUR/USD") == "EURUSD=X"
     assert yf_ticker("AAPL") == "AAPL"
     assert yf_ticker("0  PEPE\nName: x") is None
+
+
+def test_erster_pruef_tag():
+    # GOOGL und INTC vom 18.12.2026, 00:57 Uhr: Stop fiel noch am selben Handelstag, der Tag muss zählen
+    assert erster_pruef_tag("2026-12-18 00:57:04", "GOOGL") == date(2026, 12, 18)
+    # Signal am Nachmittag: Die Tageskerze enthält Kurse von vor dem Signal, also erst ab dem Folgetag
+    assert erster_pruef_tag("2026-12-24 14:46:29", "NVDA") == date(2026, 12, 25)
+    assert erster_pruef_tag("2026-12-10T13:49:51.975524", "INTC") == date(2026, 12, 11)
+    # Krypto, Währungen und Rohstoffe handeln auch nachts: immer ab dem Folgetag
+    for t in ("BTC-USD", "EURUSD=X", "GC=F"):
+        assert erster_pruef_tag("2026-12-18 00:57:04", t) == date(2026, 12, 19)

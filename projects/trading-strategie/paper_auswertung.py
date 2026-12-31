@@ -5,7 +5,7 @@ Ausgewertet werden alle Signale, die Statistik zählt weiter erst ab dem Neustar
 Danach Statistik je Strategie in paper_stats.json. Aufruf: python paper_auswertung.py
 """
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
 
@@ -31,7 +31,7 @@ def yf_ticker(symbol):
 
 
 def decide(direction, stop, target, candles):
-    """candles: Liste (high, low, close) NACH dem Signaltag. -> (outcome, exit) oder None wenn noch offen."""
+    """candles: Liste (high, low, close) ab dem ersten Prüftag. -> (outcome, exit) oder None wenn noch offen."""
     for n, (h, l, c) in enumerate(candles[:MAX_DAYS], 1):
         if direction == "LONG":
             if l <= stop:
@@ -46,6 +46,15 @@ def decide(direction, stop, target, candles):
         if n == MAX_DAYS:
             return "timeout", c
     return None
+
+
+def erster_pruef_tag(timestamp, ticker):
+    """Erster Handelstag, der zählt. Aktien-Signale aus der Nacht (vor 8 Uhr) entstehen vor Börsenbeginn: Der Tag zählt schon mit.
+    Sonst enthielte die Tageskerze Kurse von vor dem Signal, dann erst ab dem Folgetag. Krypto, Währungen und
+    Rohstoffe (Kürzel mit -USD, =X, =F) handeln auch nachts, dort immer ab dem Folgetag."""
+    zeit = datetime.fromisoformat(str(timestamp))
+    aktie = not ticker.endswith(("-USD", "=X", "=F"))
+    return zeit.date() if aktie and zeit.hour < 8 else zeit.date() + timedelta(days=1)
 
 
 def binance_tage(symbol):
@@ -92,7 +101,7 @@ def main():
         am_tag = df[df.index.date <= day]
         if am_tag.empty or not .7 < entry / float(am_tag["Close"].iloc[-1]) < 1.4:
             continue  # Kürzel passt nicht zum Kurs des Signals
-        after = df[df.index.date > day]  # erst ab dem Folgetag zählen (konservativ)
+        after = df[df.index.date >= erster_pruef_tag(r["timestamp"], t)]
         kerzen, res = list(zip(after["High"], after["Low"], after["Close"])), None
         for n in range(1, len(kerzen) + 1):
             res = decide(r["direction"], stop, target, kerzen[:n])

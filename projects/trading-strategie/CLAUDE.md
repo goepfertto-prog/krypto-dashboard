@@ -97,6 +97,7 @@ Probelauf ohne Senden: Daten laden korrekt (Krypto 300, Rohstoffe 504 Tageskerze
 
 ## 10. Tägliche Paper-Auswertung (17.12.2026)
 - `paper_auswertung.py`: prüft offene Signale ab Neustart (17.12. 09:31) gegen Tageskerzen -> win / loss / timeout (60 Tage). Statistik je Strategie in `paper_stats.json`.
+- Seit 31.12.2026: Aktien-Signale aus der Nacht (vor 8 Uhr) zählen schon ab demselben Handelstag. Vorher blieb GOOGL vom 18.12. fälschlich offen.
 - Windows-Aufgabe "Trading Paper-Auswertung", täglich 22:30, startet `paper_auswertung.bat` (Protokoll: `paper_auswertung.log`).
 - Ältere Einträge (altes System, u. a. negative Stops) werden nicht gezählt. Sicherung des Logs: `projects/engine/core_engine/signal_log.backup_20261217.jsonl`.
 
