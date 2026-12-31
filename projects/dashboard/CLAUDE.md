@@ -46,9 +46,9 @@ python -X utf8 -I skripte\export.py daten\data_neu.json daten_neu
 Voraussetzung: einmalig `git clone --depth 1 https://github.com/Jakeschincariol/trader-skill.git` im `depot-daten`-Ordner.
 
 ## NTFY-Benachrichtigungen
-Kanal: `omniroute-signals-7bbb5583` (in `~/.claude/settings.json` konfiguriert)
+Kanal: `<geheimer-kanal>` (in `~/.claude/settings.json` konfiguriert)
 - Signale vom Continuous Scanner (`continuous_scanner.py`, alle 30 min)
-- Abonnement: https://ntfy.sh/omniroute-signals-7bbb5583
+- Abonnement: https://ntfy.sh/<geheimer-kanal>
 
 ## Continuous Scanner starten
 ```cmd

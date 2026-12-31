@@ -182,7 +182,7 @@ Datei: **`~/.claude/settings.json`** (global, nicht projekt-lokal!)
 
 ```json
 {
-  "ntfy_channel": "omniroute-signals-7bbb5583"
+  "ntfy_channel": "<geheimer-kanal>"
 }
 ```
 
@@ -201,9 +201,9 @@ def get_channel(): return os.environ.get('NTFY_CHANNEL','').strip() or DEFAULT_C
 ```
 
 **Achtung:** Zwei verschiedene Kanal-Namen im Code!
-- `signal_generator.py` liest `~/.claude/settings.json` → `omniroute-signals-7bbb5583`
+- `signal_generator.py` liest `~/.claude/settings.json` → `<geheimer-kanal>`
 - `health.py` nutzt Default `trader-signals-7bbb5583` (oder ENV `NTFY_CHANNEL`)
-- **Empfehlung:** Vereinheitlichen auf einen Kanal (z. B. `omniroute-signals-7bbb5583` in `.env` oder settings.json)
+- **Empfehlung:** Vereinheitlichen auf einen Kanal (z. B. `<geheimer-kanal>` in `.env` oder settings.json)
 
 ---
 
@@ -296,7 +296,7 @@ Damit Dashboard funktioniert, **muss** jede JSON-Zeile in `signal_log.jsonl` min
 
 | Schnittstelle | Format | Ort |
 |---------------|--------|-----|
-| **NTFY Push** | HTTP POST (UTF-8 Body + Headers) | `https://ntfy.sh/omniroute-signals-7bbb5583` |
+| **NTFY Push** | HTTP POST (UTF-8 Body + Headers) | `https://ntfy.sh/<geheimer-kanal>` |
 | **Settings** | JSON | `~/.claude/settings.json` (`ntfy_channel`) |
 | **Signal Log** | JSONL (1 Signal pro Zeile) | `projects/engine/core_engine/signal_log.jsonl` |
 | **Heartbeat** | JSON | `projects/engine/core_engine/core/heartbeat.json` |
@@ -313,7 +313,7 @@ Damit Dashboard funktioniert, **muss** jede JSON-Zeile in `signal_log.jsonl` min
 
 ```bash
 # 1. NTFY-Kanal in globalen Settings eintragen (bereits getan)
-# ~/.claude/settings.json  →  "ntfy_channel": "omniroute-signals-7bbb5583"
+# ~/.claude/settings.json  →  "ntfy_channel": "<geheimer-kanal>"
 
 # 2. Dashboard-Server starten (in eigenem Terminal)
 cd projects/dashboard/html_and_server
