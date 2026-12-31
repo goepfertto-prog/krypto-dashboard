@@ -74,3 +74,7 @@ AKTIENANALYSE_S&P500_26_NOV_2026.md
 
 # Lokales Archiv (Aufräumen 17.12.2026)
 _archiv/
+
+# Persoenliche Angaben, bleiben nur auf dem Laptop
+.claude/CLAUDE.md
+projects/dashboard/html_and_server/expenses.json
