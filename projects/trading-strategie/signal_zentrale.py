@@ -339,8 +339,21 @@ def bei_ntfy():
         return None
 
 
+def liegt_schon(kanal, titel, text):
+    """Liegt genau diese Nachricht schon bei ntfy (letzte 12 Stunden oder vorgemerkt)? Auch bei einer fehlgeschlagenen Abfrage: nein."""
+    try:
+        r = requests.get(f"https://ntfy.sh/{kanal}/json", params={"poll": 1, "since": "12h", "scheduled": 1}, timeout=30)
+        r.raise_for_status()
+        m = [json.loads(x) for x in r.text.splitlines() if x.strip()]
+        return any(x.get("event") == "message" and x.get("title") == titel and x.get("message", "").strip() == text.strip() for x in m)
+    except Exception as ex:
+        print(f"ntfy-Abfrage vor dem Senden: {type(ex).__name__}")
+        return False
+
+
 def sende(titel, text, ab, jetzt, wichtig=True, probe=False):
-    """Schickt die Nachricht zum Zeitpunkt ab. ntfy kann höchstens 3 Tage vorausplanen."""
+    """Schickt die Nachricht zum Zeitpunkt ab. ntfy kann höchstens 3 Tage vorausplanen.
+    Nichts doppelt: Brach ein Lauf nach dem Senden ab oder kam nur die Antwort von ntfy nicht an, liegt die Nachricht schon dort."""
     spaeter = ab - jetzt > timedelta(minutes=1)
     print(f"--- {titel} (Zustellung: {berlin(ab, '%d.%m. %H:%M') if spaeter else 'sofort'})\n{text}\n")
     if probe:
@@ -352,12 +365,22 @@ def sende(titel, text, ab, jetzt, wichtig=True, probe=False):
              "priority": 4 if wichtig else 2, "tags": ["bell" if wichtig else "memo"]}
     if spaeter:
         paket["delay"] = str(int(ab.timestamp()))
+    grund = ""
     for n in range(4):
-        r = requests.post("https://ntfy.sh/", data=json.dumps(paket).encode("utf-8"), timeout=30)
-        if r.status_code == 200:
+        if liegt_schon(kanal, titel, text):
+            print("Liegt schon bei ntfy, wird nicht noch einmal gesendet")
             return
+        try:
+            r = requests.post("https://ntfy.sh/", data=json.dumps(paket).encode("utf-8"), timeout=30)
+            if r.status_code == 200:
+                return
+            grund = f"HTTP {r.status_code} {r.text[:120]}"
+        except requests.RequestException as ex:      # Name der Adresse nicht ausgeben, das Protokoll ist öffentlich
+            grund = type(ex).__name__
         time.sleep(5 * (n + 1))
-    raise RuntimeError(f"ntfy: HTTP {r.status_code} {r.text[:120]}")
+    if liegt_schon(kanal, titel, text):
+        return
+    raise RuntimeError(f"ntfy: {grund}")
 
 
 # ---------- Ein Lauf ----------

@@ -261,6 +261,40 @@ def test_warnung_wenn_offene_position_nicht_geprueft_werden_kann(welt, monkeypat
     assert [t for t, _ in welt].count("NICHT GEPRÜFT: Bitcoin") == 1
 
 
+@pytest.mark.parametrize("liegt_dort, antwort, sendungen", [
+    (False, "ok", 1),                    # normal
+    (True, "ok", 0),                     # Zustand konnte nach dem letzten Lauf nicht gespeichert werden: Nachricht liegt schon dort
+    (False, "antwort_fehlt", 1),         # ntfy hat sie angenommen, nur die Antwort kam nicht an
+    (False, "weg", 4),                   # wirklich keine Verbindung: vier Versuche, dann Fehler
+])
+def test_lehre_keine_nachricht_kommt_doppelt(monkeypatch, liegt_dort, antwort, sendungen):
+    kanal, n = [{"event": "message", "title": "KAUFEN: Gold", "message": "Text"}] if liegt_dort else [], []
+
+    class Antwort:
+        status_code, raise_for_status = 200, lambda self: None
+        text = property(lambda self: "\n".join(json.dumps(x) for x in kanal))
+
+    def post(url, data, timeout):
+        n.append(1)
+        if antwort != "weg":
+            p = json.loads(data)
+            kanal.append({"event": "message", "title": p["title"], "message": p["message"]})
+        if antwort != "ok":
+            raise z.requests.Timeout("weg")
+        return Antwort()
+    monkeypatch.setenv("NTFY_CHANNEL", "test")
+    monkeypatch.setattr(z.time, "sleep", lambda s: None)
+    monkeypatch.setattr(z.requests, "get", lambda *a, **kw: Antwort())
+    monkeypatch.setattr(z.requests, "post", post)
+    jetzt = berlin("2026-12-29 03:00")
+    if antwort == "weg":
+        with pytest.raises(RuntimeError):
+            z.sende("KAUFEN: Gold", "Text", jetzt, jetzt)
+    else:
+        z.sende("KAUFEN: Gold", "Text", jetzt, jetzt)
+    assert len(n) == sendungen
+
+
 # ---------- Journal-Datei ----------
 
 def test_jedes_signal_steht_genau_einmal_im_journal(welt, markt):
