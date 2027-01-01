@@ -1,5 +1,5 @@
 {
- "stand": "2026-12-31 15:58",
+ "stand": "2027-01-01 02:57",
  "neu_ausgewertet": 0,
  "je_strategie": {
   "Earnings Momentum & PEAD": {
@@ -19,12 +19,12 @@
    "trefferquote_pct": null
   },
   "Nasdaq-Tagestrend": {
-   "win": 0,
+   "win": 1,
    "loss": 1,
    "timeout": 0,
    "pending": 0,
-   "summe_pct": -0.14,
-   "trefferquote_pct": 0.0
+   "summe_pct": -0.02,
+   "trefferquote_pct": 50.0
   }
  }
 }
