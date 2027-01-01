@@ -30,16 +30,18 @@ BASE_DIR = Path(__file__).parent
 HEARTBEAT_FILE = BASE_DIR / 'heartbeat.json'
 LOCK_FILE = BASE_DIR / 'engine.lock'
 NTFY_BASE = 'https://ntfy.sh'
-# Fester Kanal (aus SYSTEM_STATUS.md). Ueberschreibbar mit NTFY_CHANNEL in .env
-DEFAULT_CHANNEL = 'trader-signals-7bbb5583'
+# Der Kanalname steht nur in NTFY_CHANNEL (.env), nie im oeffentlichen Projekt
 
 
 def get_channel() -> str:
-    return os.environ.get('NTFY_CHANNEL', '').strip() or DEFAULT_CHANNEL
+    return os.environ.get('NTFY_CHANNEL', '').strip()
 
 
 def send_alert(title: str, message: str, priority: str = 'high', tags: str = 'warning') -> bool:
-    """Warnung auf den festen Kanal. Gibt False zurueck, wirft nie."""
+    """Warnung auf den Kanal aus NTFY_CHANNEL. Gibt False zurueck, wirft nie."""
+    if not get_channel():
+        logger.warning('NTFY_CHANNEL fehlt, Alarm nicht gesendet')
+        return False
     try:
         # Remove emojis/non-ASCII from title for ntfy compatibility
         safe_title = title.encode('ascii', 'ignore').decode('ascii').strip() or 'Trader Engine'

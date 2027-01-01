@@ -196,13 +196,13 @@ Datei: **`~/.claude/settings.json`** (global, nicht projekt-lokal!)
 ### 6.3 Health-Modul Kanal (`projects/engine/core_engine/core/health.py`)
 
 ```python
-DEFAULT_CHANNEL = 'trader-signals-7bbb5583'  # Fester Kanal für Alerts UND Heartbeats
+DEFAULT_CHANNEL = '<geheimer-kanal>'  # Fester Kanal für Alerts UND Heartbeats
 def get_channel(): return os.environ.get('NTFY_CHANNEL','').strip() or DEFAULT_CHANNEL
 ```
 
 **Achtung:** Zwei verschiedene Kanal-Namen im Code!
 - `signal_generator.py` liest `~/.claude/settings.json` → `<geheimer-kanal>`
-- `health.py` nutzt Default `trader-signals-7bbb5583` (oder ENV `NTFY_CHANNEL`)
+- `health.py` nutzt Default `<geheimer-kanal>` (oder ENV `NTFY_CHANNEL`)
 - **Empfehlung:** Vereinheitlichen auf einen Kanal (z. B. `<geheimer-kanal>` in `.env` oder settings.json)
 
 ---

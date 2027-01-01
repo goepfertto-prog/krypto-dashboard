@@ -1,6 +1,6 @@
 # 📊 SUPER TRADER ENGINE - CRYPTO DASHBOARD (DEZEMBER 2026)
 **Status:** 🟢 Live (Engine aktiv im Hintergrund, Intervall: 15 Min)  
-**Kanal:** `trader-signals-7bbb5583` (NTFY Push-Alerts aktiv)  
+**Kanal:** `<geheimer-kanal>` (NTFY Push-Alerts aktiv)  
 **Filter:** Ausschließlich Altcoins & Memecoins | LONG Signale | Konfidenz >= 75%
 
 ---
@@ -27,4 +27,4 @@
 - **Detaillierter Memecoin-Report:** `MEMECOIN_ANALYSE_DEZ_2026.md` (8 analysierte Memes)
 - **Trading-Plattform Import (CSV):** `TRADING_SIGNALS_DEZ_2026.csv`
 - **Engine-Logdatei:** `trader_engine.log`
-- **NTFY Push-Kanal:** [https://ntfy.sh/trader-signals-7bbb5583](https://ntfy.sh/trader-signals-7bbb5583)
+- **NTFY Push-Kanal:** [https://ntfy.sh/<geheimer-kanal>](https://ntfy.sh/<geheimer-kanal>)

@@ -196,7 +196,7 @@ strategyanalyst/backtest_real.py
 1. **Rate Limiting:** YouTube-Agent-Reach ist stark rate-limitiert (~3500s Wartezeit pro Kanal). Weitere Video-Recherche ist aktuell blockiert. Wir arbeiten mit den bereits gelesenen Metadaten.
 2. **Datenqualität:** yfinance ist inoffiziell und verzögert. Für Backtests acceptable, für Live-Trading nicht geeignet.
 3. **SMC-Automatisierung:** Order Blocks und FVGs objektiv zu definieren ist technisch anspruchsvoll. Risiko von Overfitting.
-4. **NTFY-Kanal-Unstimmigkeit:** signal_generator nutzt `<geheimer-kanal>`, health.py Default ist `trader-signals-7bbb5583`. Soll vereinheitlicht werden (Punkt 6 in PROJECT_DOCUMENTATION.md).
+4. **NTFY-Kanal-Unstimmigkeit:** signal_generator nutzt `<geheimer-kanal>`, health.py Default ist `<geheimer-kanal>`. Soll vereinheitlicht werden (Punkt 6 in PROJECT_DOCUMENTATION.md).
 
 ---
 

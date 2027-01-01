@@ -73,7 +73,7 @@ class LiveTradingEngine:
         # NTFY setup (default if no Telegram)
         if ntfy_channel is None and not telegram_enabled:
             # Fester Kanal (kein Zufall mehr, sonst hoert nie jemand zu)
-            ntfy_channel = health.get_channel()
+            ntfy_channel = health.get_channel() or None
 
         ntfy_enabled = ntfy_channel is not None
         self.ntfy_notifier = NtfyNotifier(
