@@ -3,11 +3,11 @@
  "nq_tag": "2026-12-31",
  "btc": {
   "pos": 0,
-  "kerze": "2026-12-31"
+  "kerze": "2027-01-01"
  },
  "eth": {
   "pos": 0,
-  "kerze": "2026-12-31"
+  "kerze": "2027-01-01"
  },
  "us100": {
   "pos": 0,
@@ -23,7 +23,7 @@
  },
  "post": [],
  "gold_basis": 0.997718,
- "journal": "713cb86925f880cd",
+ "journal": "8f8f89815d59e309",
  "wochenbericht": "2026-W52",
  "bei_ntfy": []
 }
